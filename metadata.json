@@ -1,0 +1,6 @@
+{
+  "name": "PenForge",
+  "description": "Developer-themed 3D pen holder builder with custom bottom engraving, filament color presets, and STL export for 3D printing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

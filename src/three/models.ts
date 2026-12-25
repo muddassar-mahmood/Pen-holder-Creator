@@ -12,6 +12,7 @@ import {
   roundedRectShape,
 } from './modelHelpers';
 import { buildPdfHolderModel } from './modelsPdf';
+import { buildMedicalHolderModel } from './modelsMedical';
 
 export interface BuiltHolderResult {
   /** Root container seated at y = 0, scaled by config.scale */
@@ -28,7 +29,7 @@ export interface BuiltHolderResult {
 
 /**
  * Builds the requested 3D pen holder profile with real millimeter geometry.
- * Supports all 9 original profiles + all 17 new PDF computing-professional models (26 total).
+ * Supports 9 original + 17 PDF computing + 15 medical/doctor models (41 total).
  */
 export function buildPenHolderModel(
   config: PenHolderConfig,
@@ -75,15 +76,11 @@ export function buildPenHolderModel(
   const tDepth = config.textDepth;
   const tScale = config.textScale;
 
-  // Delegate PDF catalog profiles first
-  const handled = buildPdfHolderModel(
-    config,
-    { bodyMat, accentMat, darkRecessMat, textMat, materials },
-    displayName,
-    bodyGroup,
-    textGroup,
-    propsGroup
-  );
+  // Delegate PDF catalog and medical/doctor profiles first
+  const matsObj = { bodyMat, accentMat, darkRecessMat, textMat, materials };
+  const handled =
+    buildPdfHolderModel(config, matsObj, displayName, bodyGroup, textGroup, propsGroup) ||
+    buildMedicalHolderModel(config, matsObj, displayName, bodyGroup, textGroup, propsGroup);
 
   // =========================================================================
   // 1. MINI SERVER RACK

@@ -26,7 +26,23 @@ export type HolderProfileId =
   | 'container-whale'
   | 'k8s-helm'
   | 'cpu-socket'
-  | 'ram-stick';
+  | 'ram-stick'
+  // New Medical / Doctor profiles (15 shapes)
+  | 'med-robot'
+  | 'dna-helix'
+  | 'bronchial-tree'
+  | 'tensegrity-steth'
+  | 'voronoi-bone'
+  | 'rx-pill-bottle'
+  | 'mri-slices'
+  | 'surgical-tray'
+  | 'ecg-ribbon'
+  | 'caduceus-tower'
+  | 'teddy-doctor'
+  | 'bacteriophage'
+  | 'benzene-rings'
+  | 'er-clipboard'
+  | 'lab-coat-torso';
 
 export type ProfileCategory =
   | 'all'
@@ -34,6 +50,7 @@ export type ProfileCategory =
   | 'network'
   | 'data'
   | 'cloud'
+  | 'medical'
   | 'hardware'
   | 'classic';
 
@@ -90,6 +107,7 @@ export const PROFILE_CATEGORIES: { id: ProfileCategory; label: string }[] = [
   { id: 'network', label: 'Net' },
   { id: 'data', label: 'Data' },
   { id: 'cloud', label: 'Cloud' },
+  { id: 'medical', label: 'Med' },
   { id: 'hardware', label: 'HW' },
   { id: 'classic', label: 'Basic' },
 ];
@@ -420,6 +438,193 @@ export const HOLDER_PROFILES: HolderProfileMeta[] = [
     defaultAccentColor: '#262E38',
     defaultName: 'MUDDASSAR',
     cameraDistance: 225,
+  },
+
+  // Medical / Doctors (15 shapes)
+  {
+    id: 'med-robot',
+    name: 'AI Medical Assistant Robot',
+    shortName: 'Med Robot',
+    category: 'medical',
+    description: 'Friendly robot in lab coat & stethoscope with twin rear pen sleeves and clip tray.',
+    defaultBodyColor: '#EEF2F6',
+    defaultTextColor: '#0F172A',
+    defaultAccentColor: '#22B8CF',
+    defaultName: 'DR_NAME',
+    cameraDistance: 255,
+  },
+  {
+    id: 'dna-helix',
+    name: 'Kinetic DNA Double Helix',
+    shortName: 'DNA Helix',
+    category: 'medical',
+    description: 'Twin spiral DNA strands & ladder rungs above a lazy-Susan tray base.',
+    defaultBodyColor: '#3BA3C8',
+    defaultTextColor: '#F8FAFC',
+    defaultAccentColor: '#E8736A',
+    defaultName: 'DR_NAME',
+    supportsCurvedText: true,
+    cameraDistance: 255,
+  },
+  {
+    id: 'bronchial-tree',
+    name: 'Bronchial Tree & Airway Rack',
+    shortName: 'Lung Tree',
+    category: 'medical',
+    description: 'Biomimetic trachea trunk branching into hollow bronchial airway pen sockets.',
+    defaultBodyColor: '#E7E0D2',
+    defaultTextColor: '#1E293B',
+    defaultAccentColor: '#D48C92',
+    defaultName: 'DR_NAME',
+    cameraDistance: 268,
+  },
+  {
+    id: 'tensegrity-steth',
+    name: 'Tensegrity Stethoscope Dock',
+    shortName: 'Tensegrity',
+    category: 'medical',
+    description: 'Floating slatted pen basket suspended over a coiled stethoscope base.',
+    defaultBodyColor: '#314563',
+    defaultTextColor: '#E2E8F0',
+    defaultAccentColor: '#8B95A1',
+    defaultName: 'DR_NAME',
+    cameraDistance: 265,
+  },
+  {
+    id: 'voronoi-bone',
+    name: 'Voronoi Trabecular Bone',
+    shortName: 'Bone Matrix',
+    category: 'medical',
+    description: 'Organic cellular block perforated with open pen pores inspired by bone tissue.',
+    defaultBodyColor: '#ECE4D2',
+    defaultTextColor: '#334155',
+    defaultAccentColor: '#CBBFA6',
+    defaultName: 'DR_NAME',
+    cameraDistance: 245,
+  },
+  {
+    id: 'rx-pill-bottle',
+    name: 'Rx Pen-icillin Pill Bottle',
+    shortName: 'Rx Bottle',
+    category: 'medical',
+    description: 'Amber prescription bottle with perforated white safety cap and raised RX label.',
+    defaultBodyColor: '#CC6B1B',
+    defaultTextColor: '#111827',
+    defaultAccentColor: '#F3EFE6',
+    defaultName: 'DR_NAME',
+    supportsCurvedText: true,
+    cameraDistance: 240,
+  },
+  {
+    id: 'mri-slices',
+    name: 'Tomographic MRI / CT Stack',
+    shortName: 'MRI Slices',
+    category: 'medical',
+    description: 'Sliced anatomical head side-profile with an open recessed crown pen well.',
+    defaultBodyColor: '#4A89C8',
+    defaultTextColor: '#E2E8F0',
+    defaultAccentColor: '#243041',
+    defaultName: 'DR_NAME',
+    cameraDistance: 255,
+  },
+  {
+    id: 'surgical-tray',
+    name: 'Surgical Clamp & Kidney Tray',
+    shortName: 'Kidney Tray',
+    category: 'medical',
+    description: 'Contoured kidney dish with compartments & five upright hemostat pen clamps.',
+    defaultBodyColor: '#7B8A9C',
+    defaultTextColor: '#0F172A',
+    defaultAccentColor: '#466891',
+    defaultName: 'DR_NAME',
+    cameraDistance: 268,
+  },
+  {
+    id: 'ecg-ribbon',
+    name: 'ECG Heartbeat Pulse Ribbon',
+    shortName: 'ECG Pulse',
+    category: 'medical',
+    description: 'Continuous red & white P-QRS-T heartbeat ribbon with recessed pen slots & shelf.',
+    defaultBodyColor: '#DC2626',
+    defaultTextColor: '#FFFFFF',
+    defaultAccentColor: '#F8FAFC',
+    defaultName: 'DR_NAME',
+    cameraDistance: 265,
+  },
+  {
+    id: 'caduceus-tower',
+    name: 'Caduceus / Asclepius Tower',
+    shortName: 'Caduceus',
+    category: 'medical',
+    description: 'Sculpted medical staff wrapped by twin serpents with winged instrument sockets.',
+    defaultBodyColor: '#996A42',
+    defaultTextColor: '#F8FAFC',
+    defaultAccentColor: '#2C4259',
+    defaultName: 'DR_NAME',
+    supportsCurvedText: true,
+    cameraDistance: 268,
+  },
+  {
+    id: 'teddy-doctor',
+    name: 'Pediatric Teddy Bear Doctor',
+    shortName: 'Teddy MD',
+    category: 'medical',
+    description: 'Friendly scrubbed teddy bear with head mirror hugging a hollow tan pen cup.',
+    defaultBodyColor: '#B5835A',
+    defaultTextColor: '#1E293B',
+    defaultAccentColor: '#5B9BD5',
+    defaultName: 'DR_NAME',
+    cameraDistance: 258,
+  },
+  {
+    id: 'bacteriophage',
+    name: 'Bacteriophage Nano Dock',
+    shortName: 'Phage Dock',
+    category: 'medical',
+    description: 'Hollow faceted capsid dock with open top & angled pen sockets on tripod legs.',
+    defaultBodyColor: '#8D99A6',
+    defaultTextColor: '#E2E8F0',
+    defaultAccentColor: '#2B8C93',
+    defaultName: 'DR_NAME',
+    supportsCurvedText: true,
+    cameraDistance: 265,
+  },
+  {
+    id: 'benzene-rings',
+    name: 'Benzene Ring Modular Caddy',
+    shortName: 'Benzene',
+    category: 'medical',
+    description: 'Tiered slate-navy & teal hexagonal honeycomb tubes with low front clip trays.',
+    defaultBodyColor: '#3B556B',
+    defaultTextColor: '#F8FAFC',
+    defaultAccentColor: '#3E8E91',
+    defaultName: 'DR_NAME',
+    cameraDistance: 262,
+  },
+  {
+    id: 'er-clipboard',
+    name: 'ER Clipboard Intake Station',
+    shortName: 'ER Station',
+    category: 'medical',
+    description: 'Clipboard wall, triple hollow pen tubes, reflex hammer cradle & front clip wells.',
+    defaultBodyColor: '#486077',
+    defaultTextColor: '#F8FAFC',
+    defaultAccentColor: '#46A4B1',
+    defaultName: 'DR_NAME',
+    cameraDistance: 268,
+  },
+  {
+    id: 'lab-coat-torso',
+    name: 'Lab Coat & Stethoscope Bust',
+    shortName: 'Lab Coat',
+    category: 'medical',
+    description: 'Doctor bust with coat lapels, buttons, navy V-neck collar cavity & stethoscope.',
+    defaultBodyColor: '#F1F3F5',
+    defaultTextColor: '#0F172A',
+    defaultAccentColor: '#1E3A5F',
+    defaultName: 'DR_NAME',
+    supportsCurvedText: true,
+    cameraDistance: 268,
   },
 ];
 

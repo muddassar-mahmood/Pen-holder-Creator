@@ -105,7 +105,7 @@ export default function App() {
   const currentProfile = HOLDER_PROFILES.find((p) => p.id === config.profile) ?? HOLDER_PROFILES[0];
 
   return (
-    <div className={`flex h-screen w-screen flex-col overflow-hidden ${rootBg} text-[#E6EDF3] ${isAmber ? '' : 'theme-emerald'}`}>
+    <div className={`flex h-full w-full flex-col overflow-hidden ${rootBg} text-[#E6EDF3] ${isAmber ? '' : 'theme-emerald'}`}>
       {/* Strict 3-zone top bar contract */}
       <header
         className={`flex h-14 shrink-0 items-center justify-between gap-8 border-b ${borderCol} ${headerBg} px-5 lg:px-6`}
@@ -163,7 +163,7 @@ export default function App() {
           />
 
           {/* Quiet bottom-left model label (no pills, no backdrop blur over WebGL) */}
-          <div className="pointer-events-none absolute bottom-4 left-5 select-none">
+          <div className="pointer-events-none absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-5 z-10 select-none">
             <p className="font-mono text-xs text-white/90">{currentProfile.name}</p>
             <p className={`mt-0.5 font-mono text-[11px] ${mutedText}`}>
               Drag to orbit · Scroll to zoom · Right-drag to pan
@@ -174,24 +174,30 @@ export default function App() {
           <button
             type="button"
             onClick={() => setInspectorOpen((v) => !v)}
-            aria-label={inspectorOpen ? 'Hide inspector panel' : 'Show inspector panel'}
-            className={`hidden lg:flex items-center gap-1.5 border ${borderCol} ${headerBg} absolute right-4 top-4 px-2.5 py-1.5 font-mono text-xs ${mutedText} hover:text-white transition-colors cursor-pointer`}
+            aria-label={inspectorOpen ? 'Hide customize panel' : 'Show customize panel'}
+            className={`hidden lg:flex items-center gap-1.5 border ${
+              inspectorOpen ? borderCol : isAmber ? 'border-[#F59E0B]' : 'border-[#10B981]'
+            } ${headerBg} absolute right-4 top-4 z-20 px-2.5 py-1.5 font-mono text-xs ${
+              inspectorOpen ? mutedText : 'text-white'
+            } hover:text-white transition-colors cursor-pointer`}
           >
             {inspectorOpen ? (
               <PanelRightClose className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
               <>
                 <PanelRightOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Controls</span>
+                <span>Customize</span>
               </>
             )}
           </button>
 
-          {/* Mobile customize drawer trigger */}
+          {/* Mobile & tablet customize drawer trigger (top-right above the fold) */}
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className={`lg:hidden flex items-center gap-1.5 border ${borderCol} ${headerBg} absolute right-4 bottom-4 px-3 py-2 font-mono text-xs text-white cursor-pointer`}
+            className={`lg:hidden flex items-center gap-1.5 border ${
+              isAmber ? 'border-[#F59E0B]' : 'border-[#10B981]'
+            } ${headerBg} absolute right-4 top-4 z-20 px-3 py-2 font-mono text-xs font-medium text-white cursor-pointer`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
             Customize

@@ -340,12 +340,12 @@ export function buildMedicalHolderModel(
       subBase.position.y = 4;
       bodyGroup.add(subBase);
 
-      const floorDisc = addShadowMesh(new THREE.CylinderGeometry(baseR - 1, baseR - 0.5, 6, 42), baseBlue);
-      floorDisc.position.y = 10.5;
+      const floorDisc = addShadowMesh(new THREE.CylinderGeometry(baseR - 0.5, baseR - 0.5, 6.5, 42), baseBlue);
+      floorDisc.position.y = 10.75;
       bodyGroup.add(floorDisc);
 
       // Raised outer lip wall creating sunken lazy-Susan rim tray
-      const rimWall = makeHollowCylinder(baseR - 1, baseR - 5.5, 8, 0.6);
+      const rimWall = makeHollowCylinder(baseR - 0.5, baseR - 5.5, 8.5, 0.5);
       rimWall.material = strandA;
       rimWall.position.y = 11;
       bodyGroup.add(rimWall);
@@ -412,13 +412,13 @@ export function buildMedicalHolderModel(
 
       const curvedText = buildCurvedTextGroup({
         text: displayName,
-        radius: baseR + 0.5,
+        radius: baseR - 1.0,
         maxArcAngle: 1.57,
-        maxHeight: 8.2 * tScale,
-        depth: tDepth,
+        maxHeight: 7.4 * tScale,
+        depth: tDepth + 0.6,
         material: textMat,
       });
-      curvedText.position.y = 10.5;
+      curvedText.position.y = 13.0;
       textGroup.add(curvedText);
 
       // Diagonal pens resting cleanly inside the open base sockets & poking out helix gaps

@@ -4,8 +4,10 @@ import {
   FINISH_OPTIONS,
   HOLDER_PROFILES,
   HolderProfileId,
+  PROFILE_CATEGORIES,
   PenHolderConfig,
   PrintStats,
+  ProfileCategory,
   TEXT_COLOR_PRESETS,
 } from '../types';
 import { Download, RotateCcw } from 'lucide-react';
@@ -36,6 +38,7 @@ export function InspectorPanel({
   onExport,
 }: InspectorPanelProps) {
   const [tab, setTab] = useState<TabId>('model');
+  const [category, setCategory] = useState<ProfileCategory>('all');
   const isAmber = config.theme === 'amber';
 
   const accentBg = isAmber ? 'bg-[#F59E0B] text-[#171104]' : 'bg-[#10B981] text-[#052418]';
@@ -87,17 +90,44 @@ export function InspectorPanel({
             <div>
               <div className="mb-3 flex items-baseline justify-between">
                 <h2 className="text-sm font-semibold text-white">Hardware profile</h2>
-                <span className={`font-mono text-xs ${mutedText}`}>{HOLDER_PROFILES.length} shapes</span>
+                <span className={`font-mono text-xs ${mutedText} tabular-nums`}>
+                  {category === 'all'
+                    ? `${HOLDER_PROFILES.length} shapes`
+                    : `${HOLDER_PROFILES.filter((p) => p.category === category).length} shapes`}
+                </span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                {HOLDER_PROFILES.map((p) => {
+
+              {/* Clean category filter row */}
+              <div className={`mb-3 flex flex-wrap gap-1 border ${borderCol} p-1 ${inputBg}`}>
+                {PROFILE_CATEGORIES.map((cat) => {
+                  const active = category === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setCategory(cat.id)}
+                      className={`px-2 py-1 font-mono text-[11px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        active ? `${accentBg} font-medium` : `${mutedText} hover:text-white`
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid max-h-[248px] grid-cols-2 gap-1.5 overflow-y-auto pr-0.5">
+                {HOLDER_PROFILES.filter(
+                  (p) => category === 'all' || p.category === category
+                ).map((p) => {
                   const active = config.profile === p.id;
                   return (
                     <button
                       key={p.id}
                       type="button"
                       onClick={() => onSelectProfile(p.id)}
-                      className={`border px-3 py-2.5 text-left transition-colors cursor-pointer ${
+                      title={p.name}
+                      className={`border px-2.5 py-2 text-left transition-colors cursor-pointer ${
                         active
                           ? `${accentBorder} ${inputBg} text-white`
                           : `${borderCol} bg-transparent ${mutedText} hover:border-white/30 hover:text-white`

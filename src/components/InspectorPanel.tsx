@@ -19,6 +19,7 @@ interface InspectorPanelProps {
   onSelectProfile: (profileId: HolderProfileId) => void;
   onReset: () => void;
   onExport: (mode: 'combined' | 'body' | 'text') => void;
+  onExport3MF: () => void;
 }
 
 type TabId = 'model' | 'label' | 'colors' | 'print';
@@ -36,6 +37,7 @@ export function InspectorPanel({
   onSelectProfile,
   onReset,
   onExport,
+  onExport3MF,
 }: InspectorPanelProps) {
   const [tab, setTab] = useState<TabId>('model');
   const [category, setCategory] = useState<ProfileCategory>('all');
@@ -501,15 +503,24 @@ export function InspectorPanel({
             </div>
 
             <div className={`border-t pt-5 space-y-2.5 ${borderCol}`}>
-              <h2 className="text-sm font-semibold text-white">Dual-color slicer exports</h2>
+              <h2 className="text-sm font-semibold text-white">Multi-color &amp; STL exports</h2>
               <p className={`text-xs leading-relaxed ${mutedText}`}>
-                Export the single combined mesh or download body and name text separately for multi-color AMS/MMU printing.
+                Export a single multi-color 3MF with all colors preserved for Bambu Studio, OrcaSlicer, PrusaSlicer &amp; Cura, or download raw STL meshes.
               </p>
 
               <button
                 type="button"
-                onClick={() => onExport('combined')}
+                onClick={onExport3MF}
                 className={`mt-2 flex w-full items-center justify-center gap-2 py-2.5 text-xs font-semibold transition-opacity hover:opacity-90 cursor-pointer ${accentBg}`}
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                Download Multi-Color 3MF
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onExport('combined')}
+                className={`flex w-full items-center justify-center gap-2 border ${borderCol} py-2 font-mono text-xs text-[#E6EDF3] hover:border-white/40 cursor-pointer`}
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 Download Combined STL
@@ -567,10 +578,17 @@ export function InspectorPanel({
           <button
             type="button"
             onClick={() => onExport('combined')}
+            className={`flex items-center justify-center border ${borderCol} px-3 py-2.5 font-mono text-xs text-[#E6EDF3] hover:border-white/40 whitespace-nowrap cursor-pointer`}
+          >
+            STL
+          </button>
+          <button
+            type="button"
+            onClick={onExport3MF}
             className={`flex flex-1 items-center justify-center gap-2 py-2.5 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap cursor-pointer ${accentBg}`}
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Export STL
+            Export 3MF
           </button>
         </div>
       </div>

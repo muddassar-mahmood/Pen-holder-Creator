@@ -92,6 +92,13 @@ export default function App() {
     [showToast]
   );
 
+  const handleExport3MF = useCallback(async () => {
+    const result = await viewportRef.current?.export3MF();
+    if (!result) return;
+    const kb = Math.max(1, Math.round(result.bytes / 1024));
+    showToast(`Exported ${result.filename} (${result.colorCount} colors · ${kb} KB)`);
+  }, [showToast]);
+
   const isAmber = config.theme === 'amber';
   const rootBg = isAmber ? 'bg-[#11100E]' : 'bg-[#0D1117]';
   const borderCol = isAmber ? 'border-[#2A2622]' : 'border-[#21262D]';
@@ -138,15 +145,22 @@ export default function App() {
           ))}
         </nav>
 
-        {/* Zone 3: Primary action */}
+        {/* Zone 3: Primary actions */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => handleExport('combined')}
+            className={`inline-flex items-center border ${borderCol} px-3 py-2 font-mono text-xs ${mutedText} hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer`}
+          >
+            STL
+          </button>
+          <button
+            type="button"
+            onClick={handleExport3MF}
             className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${accentBtn}`}
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Export STL
+            Export 3MF
           </button>
         </div>
       </header>
@@ -227,6 +241,7 @@ export default function App() {
               onSelectProfile={handleSelectProfile}
               onReset={handleReset}
               onExport={handleExport}
+              onExport3MF={handleExport3MF}
             />
           </div>
         )}
@@ -259,6 +274,7 @@ export default function App() {
                   onSelectProfile={handleSelectProfile}
                   onReset={handleReset}
                   onExport={handleExport}
+                  onExport3MF={handleExport3MF}
                 />
               </div>
             </div>

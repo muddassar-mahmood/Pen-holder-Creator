@@ -15,10 +15,12 @@ import {
 } from '../three/textures';
 import { buildPenHolderModel, BuiltHolderResult } from '../three/models';
 import { buildBinarySTL, computePrintStats, triggerSTLDownload } from '../three/stlExport';
+import { buildMultiColor3MF, trigger3MFDownload } from '../three/threeMfExport';
 
 export interface Viewport3DHandle {
   setCameraPreset: (preset: CameraPresetId) => void;
   exportSTL: (mode: 'combined' | 'body' | 'text') => { filename: string; bytes: number } | null;
+  export3MF: () => Promise<{ filename: string; bytes: number; colorCount: number; partCount: number } | null>;
 }
 
 interface Viewport3DProps {
@@ -113,6 +115,29 @@ export const Viewport3D = forwardRef<Viewport3DHandle, Viewport3DProps>(
         const buffer = buildBinarySTL(groups);
         triggerSTLDownload(buffer, filename);
         return { filename, bytes: buffer.byteLength };
+      },
+      async export3MF() {
+        const st = sceneStateRef.current;
+        if (!st || !st.currentModel) return null;
+        const safeName = (configRef.current.customName.trim() || 'penforge')
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]+/g, '-');
+        const filename = `penforge-${configRef.current.profile}-${safeName}-multicolor.3mf`;
+        const meta = HOLDER_PROFILES.find((p) => p.id === configRef.current.profile);
+        const result = await buildMultiColor3MF(
+          [
+            { label: 'Body', group: st.currentModel.bodyGroup },
+            { label: 'Name', group: st.currentModel.textGroup },
+          ],
+          `${meta?.name ?? 'PenForge'} - ${configRef.current.customName.trim() || 'Custom'}`
+        );
+        trigger3MFDownload(result.buffer, filename);
+        return {
+          filename,
+          bytes: result.buffer.byteLength,
+          colorCount: result.colorCount,
+          partCount: result.partCount,
+        };
       },
     }));
 

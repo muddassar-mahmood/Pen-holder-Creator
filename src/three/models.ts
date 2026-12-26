@@ -13,6 +13,8 @@ import {
 } from './modelHelpers';
 import { buildPdfHolderModel } from './modelsPdf';
 import { buildMedicalHolderModel } from './modelsMedical';
+import { buildKidsHolderModel } from './modelsKids';
+import { buildOrganHolderModel } from './modelsOrgans';
 
 export interface BuiltHolderResult {
   /** Root container seated at y = 0, scaled by config.scale */
@@ -29,7 +31,7 @@ export interface BuiltHolderResult {
 
 /**
  * Builds the requested 3D pen holder profile with real millimeter geometry.
- * Supports 9 original + 17 PDF computing + 15 medical/doctor models (41 total).
+ * Supports 9 original + 17 PDF computing + 15 medical + 16 kids/STEM/art + 10 organs models (67 total).
  */
 export function buildPenHolderModel(
   config: PenHolderConfig,
@@ -76,11 +78,13 @@ export function buildPenHolderModel(
   const tDepth = config.textDepth;
   const tScale = config.textScale;
 
-  // Delegate PDF catalog and medical/doctor profiles first
+  // Delegate PDF catalog, medical/doctor, kids/STEM/art, and anatomical organ profiles first
   const matsObj = { bodyMat, accentMat, darkRecessMat, textMat, materials };
   const handled =
     buildPdfHolderModel(config, matsObj, displayName, bodyGroup, textGroup, propsGroup) ||
-    buildMedicalHolderModel(config, matsObj, displayName, bodyGroup, textGroup, propsGroup);
+    buildMedicalHolderModel(config, matsObj, displayName, bodyGroup, textGroup, propsGroup) ||
+    buildKidsHolderModel(config, matsObj, displayName, bodyGroup, textGroup, propsGroup) ||
+    buildOrganHolderModel(config, matsObj, displayName, bodyGroup, textGroup, propsGroup);
 
   // =========================================================================
   // 1. MINI SERVER RACK

@@ -42,7 +42,35 @@ export type HolderProfileId =
   | 'bacteriophage'
   | 'benzene-rings'
   | 'er-clipboard'
-  | 'lab-coat-torso';
+  | 'lab-coat-torso'
+  // New Kids, Science, Geometry & Art profiles (16 shapes)
+  | 'rocket-ship'
+  | 'astronaut-cup'
+  | 'castle-turret'
+  | 'unicorn-cup'
+  | 'brick-stack'
+  | 'retro-robot'
+  | 'octopus-cup'
+  | 'pirate-chest'
+  | 'soccer-ball'
+  | 'treehouse-stump'
+  | 'ufo-dock'
+  | 'origami-fox'
+  | 'saturn-ring'
+  | 'atom-orbit'
+  | 'paint-palette'
+  | 'twisted-prism'
+  // New Anatomical Organ profiles (10 shapes)
+  | 'organ-heart'
+  | 'organ-brain'
+  | 'organ-lungs'
+  | 'organ-stomach'
+  | 'organ-kidneys'
+  | 'organ-liver'
+  | 'organ-ribcage'
+  | 'organ-eye'
+  | 'organ-cochlea'
+  | 'organ-spine';
 
 export type ProfileCategory =
   | 'all'
@@ -51,6 +79,8 @@ export type ProfileCategory =
   | 'data'
   | 'cloud'
   | 'medical'
+  | 'organs'
+  | 'kids'
   | 'hardware'
   | 'classic';
 
@@ -108,6 +138,8 @@ export const PROFILE_CATEGORIES: { id: ProfileCategory; label: string }[] = [
   { id: 'data', label: 'Data' },
   { id: 'cloud', label: 'Cloud' },
   { id: 'medical', label: 'Med' },
+  { id: 'organs', label: 'Organs' },
+  { id: 'kids', label: 'Kids' },
   { id: 'hardware', label: 'HW' },
   { id: 'classic', label: 'Basic' },
 ];
@@ -625,6 +657,334 @@ export const HOLDER_PROFILES: HolderProfileMeta[] = [
     defaultName: 'DR_NAME',
     supportsCurvedText: true,
     cameraDistance: 268,
+  },
+  // Kids, Science, Geometry & Art (16 approved shapes)
+  {
+    id: 'rocket-ship',
+    name: 'Rocket Ship Blast-Off',
+    shortName: 'Rocket',
+    category: 'kids',
+    description: 'Retro white & red rocket with curved fins, porthole window & flame thruster base.',
+    defaultBodyColor: '#F4F5F7',
+    defaultTextColor: '#0F172A',
+    defaultAccentColor: '#EF4444',
+    defaultName: 'EXPLORER',
+    supportsCurvedText: true,
+    cameraDistance: 255,
+  },
+  {
+    id: 'astronaut-cup',
+    name: 'Cute Astronaut Helper',
+    shortName: 'Astronaut',
+    category: 'kids',
+    description: 'Chubby spacesuit astronaut with glossy dark visor beside a cratered moon pen cup.',
+    defaultBodyColor: '#F1F5F9',
+    defaultTextColor: '#FFFFFF',
+    defaultAccentColor: '#94A3B8',
+    defaultName: 'STAR_KID',
+    supportsCurvedText: true,
+    cameraDistance: 255,
+  },
+  {
+    id: 'castle-turret',
+    name: 'Castle Turret Tower',
+    shortName: 'Castle',
+    category: 'kids',
+    description: 'Miniature stone-grey castle keep with royal-blue battlements & hollow turret towers.',
+    defaultBodyColor: '#8B95A1',
+    defaultTextColor: '#F8FAFC',
+    defaultAccentColor: '#2563EB',
+    defaultName: 'KINGDOM',
+    cameraDistance: 265,
+  },
+  {
+    id: 'unicorn-cup',
+    name: 'Unicorn Magic Cup',
+    shortName: 'Unicorn',
+    category: 'kids',
+    description: 'Pastel white unicorn cup with gold spiral horn, pink ears & rainbow mane accents.',
+    defaultBodyColor: '#FAF7F5',
+    defaultTextColor: '#7E22CE',
+    defaultAccentColor: '#F59E0B',
+    defaultName: 'MAGIC',
+    supportsCurvedText: true,
+    cameraDistance: 245,
+  },
+  {
+    id: 'brick-stack',
+    name: 'Toy Brick Stack',
+    shortName: 'Brick Cup',
+    category: 'kids',
+    description: 'Oversized interlocking building bricks with raised studs & front clip deck.',
+    defaultBodyColor: '#FACC15',
+    defaultTextColor: '#FFFFFF',
+    defaultAccentColor: '#EF4444',
+    defaultName: 'BUILDER',
+    cameraDistance: 245,
+  },
+  {
+    id: 'retro-robot',
+    name: 'Retro Robot Buddy',
+    shortName: 'Toy Robot',
+    category: 'kids',
+    description: 'Cheerful teal & white blocky robot with smiling visor, antenna & hollow arm sleeves.',
+    defaultBodyColor: '#EEF2F6',
+    defaultTextColor: '#0F172A',
+    defaultAccentColor: '#14B8A6',
+    defaultName: 'ROBO_PAL',
+    cameraDistance: 255,
+  },
+  {
+    id: 'octopus-cup',
+    name: 'Octopus Tentacle Crew',
+    shortName: 'Octopus',
+    category: 'kids',
+    description: 'Cheerful coral-orange octopus with eight curled tentacles & open top crayon well.',
+    defaultBodyColor: '#F97352',
+    defaultTextColor: '#FFFFFF',
+    defaultAccentColor: '#FB923C',
+    defaultName: 'SPLASH',
+    supportsCurvedText: true,
+    cameraDistance: 260,
+  },
+  {
+    id: 'pirate-chest',
+    name: 'Pirate Treasure Chest',
+    shortName: 'Treasure',
+    category: 'kids',
+    description: 'Open wooden treasure chest with gold strap bands & hinged lid holding pencils.',
+    defaultBodyColor: '#7C4D28',
+    defaultTextColor: '#111827',
+    defaultAccentColor: '#D4A017',
+    defaultName: 'CAPTAIN',
+    cameraDistance: 260,
+  },
+  {
+    id: 'soccer-ball',
+    name: 'Soccer Ball Cup',
+    shortName: 'Soccer',
+    category: 'kids',
+    description: 'Classic black-and-white hexagonal soccer ball cut open on a green turf ring base.',
+    defaultBodyColor: '#F8FAFC',
+    defaultTextColor: '#FFFFFF',
+    defaultAccentColor: '#16A34A',
+    defaultName: 'STRIKER',
+    supportsCurvedText: true,
+    cameraDistance: 245,
+  },
+  {
+    id: 'treehouse-stump',
+    name: 'Treehouse Stump',
+    shortName: 'Treehouse',
+    category: 'kids',
+    description: 'Woodland bark stump organizer with tiny red door, mushrooms & hollow tree top.',
+    defaultBodyColor: '#784F32',
+    defaultTextColor: '#FEF3C7',
+    defaultAccentColor: '#DC2626',
+    defaultName: 'FOREST',
+    supportsCurvedText: true,
+    cameraDistance: 248,
+  },
+  {
+    id: 'ufo-dock',
+    name: 'Alien UFO Dock',
+    shortName: 'UFO Dock',
+    category: 'kids',
+    description: 'Silver flying saucer hovering over a crater base via green tractor beam & open top.',
+    defaultBodyColor: '#94A3B8',
+    defaultTextColor: '#0F172A',
+    defaultAccentColor: '#4ADE80',
+    defaultName: 'COSMOS',
+    supportsCurvedText: true,
+    cameraDistance: 260,
+  },
+  {
+    id: 'origami-fox',
+    name: 'Origami Fox (Geo / Art)',
+    shortName: 'Origami Fox',
+    category: 'kids',
+    description: 'Low-poly faceted orange & white origami fox with crisp planes & hollow back cup.',
+    defaultBodyColor: '#F97316',
+    defaultTextColor: '#0F172A',
+    defaultAccentColor: '#F8FAFC',
+    defaultName: 'GEO_FOX',
+    cameraDistance: 255,
+  },
+  {
+    id: 'saturn-ring',
+    name: 'Saturn Planet Ring (Sci)',
+    shortName: 'Saturn',
+    category: 'kids',
+    description: 'Tilted ringed planet with open crater well on a star-studded navy orbital pedestal.',
+    defaultBodyColor: '#E8C589',
+    defaultTextColor: '#FDE047',
+    defaultAccentColor: '#2DD4BF',
+    defaultName: 'SATURN',
+    supportsCurvedText: true,
+    cameraDistance: 260,
+  },
+  {
+    id: 'atom-orbit',
+    name: 'Atom Orbit Dock (Sci)',
+    shortName: 'Atom Dock',
+    category: 'kids',
+    description: 'Glowing atomic nucleus cup cradled inside three intersecting elliptical electron rings.',
+    defaultBodyColor: '#FDBA74',
+    defaultTextColor: '#F8FAFC',
+    defaultAccentColor: '#3B5998',
+    defaultName: 'ATOM',
+    supportsCurvedText: true,
+    cameraDistance: 260,
+  },
+  {
+    id: 'paint-palette',
+    name: 'Artist Paint Palette (Art)',
+    shortName: 'Palette',
+    category: 'kids',
+    description: 'Sculpted painter palette base with rainbow paint blobs beside a paint-bucket brush cup.',
+    defaultBodyColor: '#EDE0C8',
+    defaultTextColor: '#1E293B',
+    defaultAccentColor: '#38BDF8',
+    defaultName: 'ARTIST',
+    cameraDistance: 265,
+  },
+  {
+    id: 'twisted-prism',
+    name: 'Twisted Prism Vase (Geo)',
+    shortName: 'Twist Prism',
+    category: 'kids',
+    description: 'Spiraling twisted hexagonal-star geometric tower with crisp mathematical ribs.',
+    defaultBodyColor: '#38BDF8',
+    defaultTextColor: '#0F172A',
+    defaultAccentColor: '#A855F7',
+    defaultName: 'PRISM',
+    cameraDistance: 248,
+  },
+  // Anatomical Organs (10 approved shapes)
+  {
+    id: 'organ-heart',
+    name: 'Anatomical Heart Vessel',
+    shortName: 'Heart',
+    category: 'organs',
+    description: 'Sculpted crimson heart with hollow aorta & vena cava arterial pen sleeves.',
+    defaultBodyColor: '#B92B3D',
+    defaultTextColor: '#FEF2F2',
+    defaultAccentColor: '#7F1D2D',
+    defaultName: 'CARDIO',
+    supportsCurvedText: true,
+    cameraDistance: 250,
+  },
+  {
+    id: 'organ-brain',
+    name: 'Brain Cortex Cup',
+    shortName: 'Brain',
+    category: 'organs',
+    description: 'Soft rose sculpted cerebral cortex with gyri folds & wide open crown cavity.',
+    defaultBodyColor: '#DC9A9A',
+    defaultTextColor: '#1E293B',
+    defaultAccentColor: '#EDE6D8',
+    defaultName: 'NEURO',
+    supportsCurvedText: true,
+    cameraDistance: 245,
+  },
+  {
+    id: 'organ-lungs',
+    name: 'Twin Lungs & Trachea',
+    shortName: 'Lungs',
+    category: 'organs',
+    description: 'Symmetrical dusty-pink lung cups flanking a cream ribbed hollow trachea tube.',
+    defaultBodyColor: '#D68D93',
+    defaultTextColor: '#1E293B',
+    defaultAccentColor: '#ECE4D2',
+    defaultName: 'PULMO',
+    cameraDistance: 258,
+  },
+  {
+    id: 'organ-stomach',
+    name: 'Stylized Stomach Pouch',
+    shortName: 'Stomach',
+    category: 'organs',
+    description: 'Smooth coral-peach J-shaped stomach with open esophageal & fundus pen holes.',
+    defaultBodyColor: '#EC9376',
+    defaultTextColor: '#1E293B',
+    defaultAccentColor: '#C96E52',
+    defaultName: 'GASTRO',
+    cameraDistance: 255,
+  },
+  {
+    id: 'organ-kidneys',
+    name: 'Kidney Bean Pair',
+    shortName: 'Kidneys',
+    category: 'organs',
+    description: 'Twin plum-red kidney cups with cream ureter tubes on a sleek slate pedestal.',
+    defaultBodyColor: '#8B3E52',
+    defaultTextColor: '#F8FAFC',
+    defaultAccentColor: '#64748B',
+    defaultName: 'RENAL',
+    cameraDistance: 258,
+  },
+  {
+    id: 'organ-liver',
+    name: 'Liver Lobes Caddy',
+    shortName: 'Liver',
+    category: 'organs',
+    description: 'Two-lobe sculpted burgundy liver on a cream base with three recessed pen holes.',
+    defaultBodyColor: '#6E2D32',
+    defaultTextColor: '#1E293B',
+    defaultAccentColor: '#ECE4D2',
+    defaultName: 'HEPATO',
+    cameraDistance: 248,
+  },
+  {
+    id: 'organ-ribcage',
+    name: 'Ribcage Pen Basket',
+    shortName: 'Ribcage',
+    category: 'organs',
+    description: 'Curved ivory ribs arching cleanly around a hollow matte-black central pen cup.',
+    defaultBodyColor: '#ECE4D2',
+    defaultTextColor: '#F8FAFC',
+    defaultAccentColor: '#1E242B',
+    defaultName: 'THORAX',
+    supportsCurvedText: true,
+    cameraDistance: 248,
+  },
+  {
+    id: 'organ-eye',
+    name: 'Optic Eye Cup',
+    shortName: 'Optic Eye',
+    category: 'organs',
+    description: 'Matte white eyeball on a slate ring base with blue iris & open pupil pen hole.',
+    defaultBodyColor: '#F1F5F9',
+    defaultTextColor: '#F8FAFC',
+    defaultAccentColor: '#2563EB',
+    defaultName: 'OPTIC',
+    supportsCurvedText: true,
+    cameraDistance: 242,
+  },
+  {
+    id: 'organ-cochlea',
+    name: 'Cochlea Ear Spiral',
+    shortName: 'Cochlea',
+    category: 'organs',
+    description: 'Elegant peach snail-shell spiral inner ear flaring into an open stylus tube.',
+    defaultBodyColor: '#F0AE82',
+    defaultTextColor: '#1E293B',
+    defaultAccentColor: '#D9895B',
+    defaultName: 'AUDIO',
+    cameraDistance: 248,
+  },
+  {
+    id: 'organ-spine',
+    name: 'Spine Vertebrae Tower',
+    shortName: 'Spine',
+    category: 'organs',
+    description: 'Stacked ivory vertebrae column forming a tall ribbed cup with open spinal canal.',
+    defaultBodyColor: '#EDE6D6',
+    defaultTextColor: '#1E293B',
+    defaultAccentColor: '#CBC0AB',
+    defaultName: 'SPINE',
+    supportsCurvedText: true,
+    cameraDistance: 252,
   },
 ];
 

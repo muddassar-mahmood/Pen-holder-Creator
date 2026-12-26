@@ -472,19 +472,23 @@ export function buildExtrudedTextGroup(opts: FlatTextOptions): THREE.Group {
     if (def.polys) def.polys.forEach((p) => shapes.push(polyToShape(p)));
 
     if (shapes.length > 0) {
-      const geo = new THREE.ExtrudeGeometry(shapes, {
-        depth: depthUnscaled,
-        bevelEnabled,
-        bevelThickness,
-        bevelSize,
-        bevelSegments: 2,
-        curveSegments: 1,
+      // Extrude each stroke as its own closed watertight mesh so touching strokes
+      // never merge into non-manifold edges in strict 3MF/slicer validators.
+      shapes.forEach((shape) => {
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: depthUnscaled,
+          bevelEnabled,
+          bevelThickness,
+          bevelSize,
+          bevelSegments: 2,
+          curveSegments: 1,
+        });
+        geo.translate(cursorX, -H / 2, 0);
+        const mesh = new THREE.Mesh(geo, opts.material);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
       });
-      geo.translate(cursorX, -H / 2, 0);
-      const mesh = new THREE.Mesh(geo, opts.material);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      group.add(mesh);
     }
     cursorX += def.width + spacing;
   }
@@ -534,22 +538,24 @@ export function buildCurvedTextGroup(opts: CurvedTextOptions): THREE.Group {
     if (def.polys) def.polys.forEach((p) => shapes.push(polyToShape(p)));
 
     if (shapes.length > 0) {
-      const geo = new THREE.ExtrudeGeometry(shapes, {
-        depth: opts.depth / scale,
-        bevelEnabled: true,
-        bevelThickness: Math.min(0.14, (opts.depth / scale) * 0.2),
-        bevelSize: Math.min(0.1, 0.22 / scale),
-        bevelSegments: 2,
-      });
-      geo.translate(-def.width / 2, -H / 2, -0.4 / scale);
-      geo.scale(scale, scale, scale);
-
       const holder = new THREE.Group();
-      const mesh = new THREE.Mesh(geo, opts.material);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.position.z = opts.radius;
-      holder.add(mesh);
+      shapes.forEach((shape) => {
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: opts.depth / scale,
+          bevelEnabled: true,
+          bevelThickness: Math.min(0.14, (opts.depth / scale) * 0.2),
+          bevelSize: Math.min(0.1, 0.22 / scale),
+          bevelSegments: 2,
+        });
+        geo.translate(-def.width / 2, -H / 2, -0.4 / scale);
+        geo.scale(scale, scale, scale);
+
+        const mesh = new THREE.Mesh(geo, opts.material);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.position.z = opts.radius;
+        holder.add(mesh);
+      });
       holder.rotation.y = angle;
       group.add(holder);
     }

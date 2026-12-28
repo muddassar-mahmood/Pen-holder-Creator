@@ -107,7 +107,7 @@ export const Viewport3D = forwardRef<Viewport3DHandle, Viewport3DProps>(
               ? [st.currentModel.bodyGroup]
               : [st.currentModel.textGroup];
 
-        const safeName = (configRef.current.customName.trim() || 'penforge')
+        const safeName = (configRef.current.customName.trim() || 'generic')
           .toLowerCase()
           .replace(/[^a-z0-9_-]+/g, '-');
         const suffix = mode === 'combined' ? '' : `-${mode}`;
@@ -119,17 +119,21 @@ export const Viewport3D = forwardRef<Viewport3DHandle, Viewport3DProps>(
       async export3MF() {
         const st = sceneStateRef.current;
         if (!st || !st.currentModel) return null;
-        const safeName = (configRef.current.customName.trim() || 'penforge')
+        const trimmedName = configRef.current.customName.trim();
+        const safeName = (trimmedName || 'generic')
           .toLowerCase()
           .replace(/[^a-z0-9_-]+/g, '-');
         const filename = `penforge-${configRef.current.profile}-${safeName}-multicolor.3mf`;
         const meta = HOLDER_PROFILES.find((p) => p.id === configRef.current.profile);
+        const groups: { label: string; group: THREE.Object3D }[] = [
+          { label: 'Body', group: st.currentModel.bodyGroup },
+        ];
+        if (trimmedName) {
+          groups.push({ label: 'Name', group: st.currentModel.textGroup });
+        }
         const result = await buildMultiColor3MF(
-          [
-            { label: 'Body', group: st.currentModel.bodyGroup },
-            { label: 'Name', group: st.currentModel.textGroup },
-          ],
-          `${meta?.name ?? 'PenForge'} - ${configRef.current.customName.trim() || 'Custom'}`
+          groups,
+          `${meta?.name ?? 'PenForge'} - ${trimmedName || 'Generic'}`
         );
         trigger3MFDownload(result.buffer, filename);
         return {

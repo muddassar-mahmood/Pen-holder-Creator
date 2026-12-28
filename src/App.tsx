@@ -62,7 +62,7 @@ export default function App() {
       bodyColor: meta.defaultBodyColor,
       textColor: meta.defaultTextColor,
       accentColor: meta.defaultAccentColor,
-      customName: prev.customName.trim() ? prev.customName : meta.defaultName,
+      customName: prev.customName,
     }));
     setActivePreset('iso');
     window.setTimeout(() => {
@@ -84,12 +84,16 @@ export default function App() {
 
   const handleExport = useCallback(
     (mode: 'combined' | 'body' | 'text') => {
+      if (mode === 'text' && !config.customName.trim()) {
+        showToast('Enter a name first to export a Name-only STL');
+        return;
+      }
       const result = viewportRef.current?.exportSTL(mode);
       if (!result) return;
       const kb = Math.max(1, Math.round(result.bytes / 1024));
       showToast(`Exported ${result.filename} (${kb} KB)`);
     },
-    [showToast]
+    [config.customName, showToast]
   );
 
   const handleExport3MF = useCallback(async () => {

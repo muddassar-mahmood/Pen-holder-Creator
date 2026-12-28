@@ -239,6 +239,7 @@ export function makeNameplate(
   bodyGroup: THREE.Group,
   textGroup: THREE.Group
 ) {
+  if (!opts.text || !opts.text.trim()) return;
   const anchor = new THREE.Group();
   anchor.position.set(opts.x, opts.y, opts.z);
   if (opts.rotY) anchor.rotation.y = opts.rotY;

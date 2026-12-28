@@ -226,11 +226,22 @@ export function InspectorPanel({
         {tab === 'label' && (
           <>
             <div>
-              <label htmlFor="custom-name-input" className="block text-sm font-semibold text-white">
-                Lower wall name
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="custom-name-input" className="block text-sm font-semibold text-white">
+                  Lower wall name <span className={`font-normal ${mutedText}`}>(optional)</span>
+                </label>
+                {config.customName.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => onChange({ customName: '' })}
+                    className={`font-mono text-[11px] ${mutedText} hover:text-white underline cursor-pointer`}
+                  >
+                    Clear (no name)
+                  </button>
+                )}
+              </div>
               <p className={`mt-1 text-xs ${mutedText}`}>
-                Raised directly along the bottom outer wall so it stays visible on your desk.
+                Raised along the lower outer wall. Leave blank to export a clean generic holder with no text.
               </p>
               <input
                 id="custom-name-input"
@@ -238,13 +249,13 @@ export function InspectorPanel({
                 maxLength={14}
                 value={config.customName}
                 onChange={(e) => onChange({ customName: e.target.value })}
-                placeholder="MUDDASSAR"
+                placeholder="Blank (generic holder)"
                 className={`mt-3 w-full border ${borderCol} ${inputBg} px-3 py-2.5 font-mono text-sm uppercase tracking-wider text-white outline-none transition-colors ${
                   isAmber ? 'focus:border-[#F59E0B]' : 'focus:border-[#10B981]'
                 }`}
               />
               <div className={`mt-1.5 flex justify-between font-mono text-[11px] ${mutedText}`}>
-                <span>A–Z, 0–9, _ - / &amp; + &gt;</span>
+                <span>{config.customName.trim() ? 'A–Z, 0–9, _ - / & + >' : 'No name — generic mode active'}</span>
                 <span className="tabular-nums">{config.customName.length}/14</span>
               </div>
             </div>
@@ -536,8 +547,13 @@ export function InspectorPanel({
                 </button>
                 <button
                   type="button"
+                  disabled={!config.customName.trim()}
                   onClick={() => onExport('text')}
-                  className={`border ${borderCol} py-2 font-mono text-xs text-[#E6EDF3] hover:border-white/40 cursor-pointer`}
+                  className={`border ${borderCol} py-2 font-mono text-xs transition-colors ${
+                    config.customName.trim()
+                      ? 'text-[#E6EDF3] hover:border-white/40 cursor-pointer'
+                      : `${mutedText} opacity-45 cursor-not-allowed`
+                  }`}
                 >
                   Name only STL
                 </button>

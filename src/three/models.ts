@@ -74,7 +74,7 @@ export function buildPenHolderModel(
   });
 
   const materials: THREE.Material[] = [bodyMat, accentMat, darkRecessMat, textMat];
-  const displayName = config.customName.trim() || 'DEVELOPER';
+  const displayName = config.customName.trim();
   const tDepth = config.textDepth;
   const tScale = config.textScale;
 

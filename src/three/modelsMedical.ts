@@ -2328,72 +2328,74 @@ export function buildMedicalHolderModel(
       // 8. CUSTOM RAISED NAME fused flush around the curved front vertical wall of the plinth
       // Uses exact ellipse arc-length parameterization + outward normal orientation
       // with 0.65mm inward embed so ZERO letters ever float in air.
-      const cleanLabel = (displayName || '').toUpperCase().trim() || 'DR_NAME';
-      const arcSamples = 200;
-      const thetaMin = -1.08; // ~-62 deg from front center
-      const thetaMax = 1.08;
-      const arcTable: { theta: number; s: number }[] = [];
-      let accumS = 0;
-      let prevX = plinthRx * Math.sin(thetaMin);
-      let prevZ = plinthRz * Math.cos(thetaMin);
-      for (let i = 0; i <= arcSamples; i++) {
-        const th = thetaMin + (i / arcSamples) * (thetaMax - thetaMin);
-        const cx = plinthRx * Math.sin(th);
-        const cz = plinthRz * Math.cos(th);
-        if (i > 0) accumS += Math.hypot(cx - prevX, cz - prevZ);
-        arcTable.push({ theta: th, s: accumS });
-        prevX = cx;
-        prevZ = cz;
-      }
-      const totalArcLen = accumS;
-      const thetaAtS = (targetS: number) => {
-        const clamped = Math.max(0, Math.min(totalArcLen, targetS));
-        for (let i = 1; i < arcTable.length; i++) {
-          if (arcTable[i].s >= clamped) {
-            const a = arcTable[i - 1];
-            const b = arcTable[i];
-            const t = (clamped - a.s) / Math.max(1e-5, b.s - a.s);
-            return a.theta + t * (b.theta - a.theta);
-          }
+      const cleanLabel = (displayName || '').toUpperCase().trim();
+      if (cleanLabel) {
+        const arcSamples = 200;
+        const thetaMin = -1.08; // ~-62 deg from front center
+        const thetaMax = 1.08;
+        const arcTable: { theta: number; s: number }[] = [];
+        let accumS = 0;
+        let prevX = plinthRx * Math.sin(thetaMin);
+        let prevZ = plinthRz * Math.cos(thetaMin);
+        for (let i = 0; i <= arcSamples; i++) {
+          const th = thetaMin + (i / arcSamples) * (thetaMax - thetaMin);
+          const cx = plinthRx * Math.sin(th);
+          const cz = plinthRz * Math.cos(th);
+          if (i > 0) accumS += Math.hypot(cx - prevX, cz - prevZ);
+          arcTable.push({ theta: th, s: accumS });
+          prevX = cx;
+          prevZ = cz;
         }
-        return thetaMax;
-      };
+        const totalArcLen = accumS;
+        const thetaAtS = (targetS: number) => {
+          const clamped = Math.max(0, Math.min(totalArcLen, targetS));
+          for (let i = 1; i < arcTable.length; i++) {
+            if (arcTable[i].s >= clamped) {
+              const a = arcTable[i - 1];
+              const b = arcTable[i];
+              const t = (clamped - a.s) / Math.max(1e-5, b.s - a.s);
+              return a.theta + t * (b.theta - a.theta);
+            }
+          }
+          return thetaMax;
+        };
 
-      const chars = Array.from(cleanLabel);
-      const maxTextWidth = Math.min(totalArcLen * 0.86, 62 * tScale);
-      const charCount = chars.length;
-      const estSpan = Math.max(1, charCount);
-      const charSlot = Math.min(maxTextWidth / estSpan, 7.6 * tScale);
-      const textStartS = totalArcLen * 0.5 - (charSlot * charCount) * 0.5;
-      const charHeight = Math.min(6.8 * tScale, 7.2);
-      const bevelWallOuter = 0.7; // accounts for plinth bevelSize pushing wall slightly outward
+        const chars = Array.from(cleanLabel);
+        const maxTextWidth = Math.min(totalArcLen * 0.86, 62 * tScale);
+        const charCount = chars.length;
+        const estSpan = Math.max(1, charCount);
+        const charSlot = Math.min(maxTextWidth / estSpan, 7.6 * tScale);
+        const textStartS = totalArcLen * 0.5 - (charSlot * charCount) * 0.5;
+        const charHeight = Math.min(6.8 * tScale, 7.2);
+        const bevelWallOuter = 0.7; // accounts for plinth bevelSize pushing wall slightly outward
 
-      chars.forEach((ch, idx) => {
-        if (ch === ' ') return;
-        const sCenter = textStartS + (idx + 0.5) * charSlot;
-        const th = thetaAtS(sCenter);
+        chars.forEach((ch, idx) => {
+          if (ch === ' ') return;
+          const sCenter = textStartS + (idx + 0.5) * charSlot;
+          const th = thetaAtS(sCenter);
 
-        const px = (plinthRx + bevelWallOuter) * Math.sin(th);
-        const pz = (plinthRz + bevelWallOuter) * Math.cos(th);
+          const px = (plinthRx + bevelWallOuter) * Math.sin(th);
+          const pz = (plinthRz + bevelWallOuter) * Math.cos(th);
 
-        // Outward normal to ellipse x=a*sin(th), z=b*cos(th)
-        const nLen = Math.hypot(plinthRz * Math.sin(th), plinthRx * Math.cos(th)) || 1;
-        const nx = (plinthRz * Math.sin(th)) / nLen;
-        const nz = (plinthRx * Math.cos(th)) / nLen;
+          // Outward normal to ellipse x=a*sin(th), z=b*cos(th)
+          const nLen = Math.hypot(plinthRz * Math.sin(th), plinthRx * Math.cos(th)) || 1;
+          const nx = (plinthRz * Math.sin(th)) / nLen;
+          const nz = (plinthRx * Math.cos(th)) / nLen;
 
-        const glyph = buildExtrudedTextGroup({
-          text: ch,
-          maxWidth: charSlot * 0.88,
-          maxHeight: charHeight,
-          depth: tDepth + 0.9,
-          material: textMat,
-          bevel: true,
+          const glyph = buildExtrudedTextGroup({
+            text: ch,
+            maxWidth: charSlot * 0.88,
+            maxHeight: charHeight,
+            depth: tDepth + 0.9,
+            material: textMat,
+            bevel: true,
+          });
+          // Embed 0.65mm deep inside the solid plinth wall so every letter bonds flush!
+          glyph.position.set(px - nx * 0.65, plinthH * 0.49, pz - nz * 0.65);
+          glyph.rotation.y = Math.atan2(nx, nz);
+          textGroup.add(glyph);
         });
-        // Embed 0.65mm deep inside the solid plinth wall so every letter bonds flush!
-        glyph.position.set(px - nx * 0.65, plinthH * 0.49, pz - nz * 0.65);
-        glyph.rotation.y = Math.atan2(nx, nz);
-        textGroup.add(glyph);
-      });
+      }
 
       // 9. FIVE REALISTIC PENS FANNING OUT OF THE OPEN V-NECK COLLAR (shifted up with bust!)
       const p1 = makePenProp('#475569', '#CBD5E1', 102, 3.6);

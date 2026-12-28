@@ -15,6 +15,76 @@ import {
   roundedRectShape,
 } from './modelHelpers';
 
+function makeCappedTubeGeometry(
+  curve: THREE.Curve<THREE.Vector3>,
+  tubularSegments: number,
+  radius: number,
+  radialSegments: number,
+  _closed = false
+): THREE.BufferGeometry {
+  const frames = curve.computeFrenetFrames(tubularSegments, false);
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const ringCenters: THREE.Vector3[] = [];
+  const stride = radialSegments;
+
+  for (let i = 0; i <= tubularSegments; i++) {
+    const t = i / tubularSegments;
+    const p = curve.getPointAt(t);
+    ringCenters.push(p);
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+    for (let j = 0; j < radialSegments; j++) {
+      const theta = (j / radialSegments) * Math.PI * 2;
+      const cos = Math.cos(theta);
+      const sin = Math.sin(theta);
+      positions.push(
+        p.x + radius * (cos * N.x + sin * B.x),
+        p.y + radius * (cos * N.y + sin * B.y),
+        p.z + radius * (cos * N.z + sin * B.z)
+      );
+    }
+  }
+
+  for (let i = 0; i < tubularSegments; i++) {
+    const r0 = i * stride;
+    const r1 = (i + 1) * stride;
+    for (let j = 0; j < radialSegments; j++) {
+      const jNext = (j + 1) % radialSegments;
+      const a = r0 + j;
+      const b = r0 + jNext;
+      const c = r1 + jNext;
+      const d = r1 + j;
+      indices.push(a, d, b, b, d, c);
+    }
+  }
+
+  // Watertight start cap (outward normal -T)
+  const startCenterIdx = positions.length / 3;
+  const p0 = ringCenters[0];
+  positions.push(p0.x, p0.y, p0.z);
+  for (let j = 0; j < radialSegments; j++) {
+    const jNext = (j + 1) % radialSegments;
+    indices.push(startCenterIdx, j, jNext);
+  }
+
+  // Watertight end cap (outward normal +T)
+  const endCenterIdx = positions.length / 3;
+  const pEnd = ringCenters[tubularSegments];
+  const lastRow = tubularSegments * stride;
+  positions.push(pEnd.x, pEnd.y, pEnd.z);
+  for (let j = 0; j < radialSegments; j++) {
+    const jNext = (j + 1) % radialSegments;
+    indices.push(endCenterIdx, lastRow + jNext, lastRow + j);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function makeHexShape(r: number): THREE.Shape {
   const s = new THREE.Shape();
   for (let i = 0; i < 6; i++) {
@@ -213,7 +283,7 @@ export function buildMedicalHolderModel(
         new THREE.Vector3(16, 48, 13),
         new THREE.Vector3(13, 59, -4),
       ]);
-      bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(stethCurve, 26, 2.0, 10, false), darkRecessMat));
+      bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(stethCurve, 26, 2.0, 10, false), darkRecessMat));
       const chestpiece = addShadowMesh(new THREE.CylinderGeometry(4.8, 4.8, 2.8, 18), metalMat);
       chestpiece.rotation.x = Math.PI / 2;
       chestpiece.position.set(0, 32, 20);
@@ -382,8 +452,8 @@ export function buildMedicalHolderModel(
       }
       const curveA = new THREE.CatmullRomCurve3(ptsA);
       const curveB = new THREE.CatmullRomCurve3(ptsB);
-      bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(curveA, 64, 4.4, 14, false), strandA));
-      bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(curveB, 64, 4.4, 14, false), strandB));
+      bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(curveA, 64, 4.4, 14, false), strandA));
+      bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(curveB, 64, 4.4, 14, false), strandB));
 
       // Two-tone base-pair ladder rungs forming spiral guide slots
       for (let i = 1; i < 15; i++) {
@@ -478,7 +548,7 @@ export function buildMedicalHolderModel(
         withPen?: { hex: string; clip: string }
       ) => {
         const curve = new THREE.CatmullRomCurve3(points);
-        bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(curve, 18, limbR, 12, false), roseMat));
+        bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(curve, 18, limbR, 12, false), roseMat));
 
         const tip = points[points.length - 1];
         const prev = points[points.length - 2];
@@ -583,7 +653,7 @@ export function buildMedicalHolderModel(
         new THREE.Vector3(-6, 10, 12),
         new THREE.Vector3(18, 10, 18),
       ]);
-      bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(stethCoil, 56, 3.6, 12, false), navyMat));
+      bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(stethCoil, 56, 3.6, 12, false), navyMat));
 
       // Metal stethoscope chestpiece resting on front-right rim
       const bell = addShadowMesh(new THREE.CylinderGeometry(10.5, 11.5, 5.2, 24), metalMat);
@@ -601,7 +671,7 @@ export function buildMedicalHolderModel(
         new THREE.Vector3(-6, 46, -2),
         new THREE.Vector3(0, 46, 0),
       ]);
-      bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(lowerArm, 28, 4.2, 12, false), greyMat));
+      bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(lowerArm, 28, 4.2, 12, false), greyMat));
 
       // Upper grey inverted C-arm hanging down from the floating basket's left rim
       const upperArm = new THREE.CatmullRomCurve3([
@@ -610,7 +680,7 @@ export function buildMedicalHolderModel(
         new THREE.Vector3(-18, 30, -10),
         new THREE.Vector3(0, 28, 0),
       ]);
-      bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(upperArm, 32, 3.8, 12, false), greyMat));
+      bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(upperArm, 32, 3.8, 12, false), greyMat));
 
       // Central vertical taut steel tension cable (y = 28 to y = 46)
       bodyGroup.add(makeStrut(new THREE.Vector3(0, 28, 0), new THREE.Vector3(0, 46, 0), 1.15, metalMat, 8));
@@ -1261,7 +1331,7 @@ export function buildMedicalHolderModel(
         // Crisp white heartbeat pulse stripe along top ridge
         const pts3 = wavePts.map(([x, y]) => new THREE.Vector3(x, y + 6.5, zPos + depth / 2 + 0.5));
         const curve = new THREE.CatmullRomCurve3(pts3, false, 'catmullrom', 0.08);
-        bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(curve, 64, 2.5, 10, false), whiteMat));
+        bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(curve, 64, 2.5, 10, false), whiteMat));
       };
 
       // Front and rear twin ECG pulse ribbons framing the open pen-hole deck!
@@ -1345,7 +1415,7 @@ export function buildMedicalHolderModel(
         }
         const curve = new THREE.CatmullRomCurve3(pts);
         const sMat = s === 0 ? tealSerpentMat : woodMat;
-        bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(curve, 56, 3.2, 12, false), sMat));
+        bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(curve, 56, 3.2, 12, false), sMat));
 
         const headPt = curve.getPoint(1);
         const sHead = addShadowMesh(new THREE.SphereGeometry(4.6, 12, 10), sMat);
@@ -1517,7 +1587,7 @@ export function buildMedicalHolderModel(
         new THREE.Vector3(24, 42, 14),
         new THREE.Vector3(25, 52, -4),
       ]);
-      bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(steth, 22, 1.8, 8, false), darkRecessMat));
+      bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(steth, 22, 1.8, 8, false), darkRecessMat));
 
       const curvedText = buildCurvedTextGroup({
         text: displayName,
@@ -2100,7 +2170,7 @@ export function buildMedicalHolderModel(
         new THREE.Vector3(22, 72.5, 9),
       ];
       const collarCurve = new THREE.CatmullRomCurve3(collarPts);
-      const collarTube = addShadowMesh(new THREE.TubeGeometry(collarCurve, 36, 4.8, 12, false), coatMat);
+      const collarTube = addShadowMesh(makeCappedTubeGeometry(collarCurve, 36, 4.8, 12, false), coatMat);
       bodyGroup.add(collarTube);
 
       // Tailored classic NOTCHED LAPELS (left & right mirror pair)
@@ -2208,7 +2278,7 @@ export function buildMedicalHolderModel(
         new THREE.Vector3(12, 81.5, -16),
         new THREE.Vector3(21, 76.5, -5),
       ]);
-      bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(backTube, 28, 2.25, 10, false), navyMat));
+      bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(backTube, 28, 2.25, 10, false), navyMat));
 
       // --- Viewer's LEFT (-X): Tubing -> Y-junction -> curved binaurals + ear tips ---
       const leftTube = new THREE.CatmullRomCurve3([
@@ -2217,7 +2287,7 @@ export function buildMedicalHolderModel(
         new THREE.Vector3(-25.5, 57, 19.8),
         new THREE.Vector3(-22.5, 48, 21.8),
       ]);
-      bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(leftTube, 24, 2.25, 10, false), navyMat));
+      bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(leftTube, 24, 2.25, 10, false), navyMat));
 
       // Dark Y-splitter hub
       const yHub = addShadowMesh(new THREE.SphereGeometry(2.9, 12, 10), navyMat);
@@ -2238,8 +2308,8 @@ export function buildMedicalHolderModel(
         new THREE.Vector3(-14.6, 26.5, 23.8),
         new THREE.Vector3(-18.0, 21.2, 22.8),
       ]);
-      bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(binL, 20, 1.25, 8, false), steelMat));
-      bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(binR, 20, 1.25, 8, false), steelMat));
+      bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(binL, 20, 1.25, 8, false), steelMat));
+      bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(binR, 20, 1.25, 8, false), steelMat));
 
       // Angled dark-navy rubber ear tips facing inward
       const tipL = addShadowMesh(new THREE.CylinderGeometry(1.75, 1.3, 4.0, 12), navyMat);
@@ -2260,7 +2330,7 @@ export function buildMedicalHolderModel(
         new THREE.Vector3(23.2, 44, 21.4),
         new THREE.Vector3(20.5, 37.5, 22.0),
       ]);
-      bodyGroup.add(addShadowMesh(new THREE.TubeGeometry(rightTube, 26, 2.25, 10, false), navyMat));
+      bodyGroup.add(addShadowMesh(makeCappedTubeGeometry(rightTube, 26, 2.25, 10, false), navyMat));
 
       // Detailed metallic silver chestpiece bell & diaphragm resting cleanly over pocket top!
       const bellGroup = new THREE.Group();

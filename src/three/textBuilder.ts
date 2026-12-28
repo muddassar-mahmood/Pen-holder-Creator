@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FontStyleId } from '../types';
 
 /**
  * Pure-TypeScript procedural bold geometric sans/monospace 3D glyph builder.
@@ -428,6 +429,63 @@ function polyToShape(poly: Poly): THREE.Shape {
   return s;
 }
 
+let activeFontStyle: FontStyleId = 'block';
+
+export function setActiveFontStyle(style: FontStyleId) {
+  activeFontStyle = style;
+}
+
+function getStyledGlyphShapes(def: GlyphDef): THREE.Shape[] {
+  const shapes: THREE.Shape[] = [];
+  if (activeFontStyle === 'slim') {
+    const slimX = (x: number) => x * 0.86 + def.width * 0.07;
+    if (def.rects) {
+      def.rects.forEach(([x, y, w, h]) => {
+        const nw = w < 1.9 ? w * 0.68 : w * 0.86;
+        const nh = h < 1.9 ? h * 0.72 : h;
+        const nx = w < 1.9 ? slimX(x) + (w * 0.86 - nw) * 0.5 : slimX(x);
+        const ny = h < 1.9 ? y + (h - nh) * 0.5 : y;
+        shapes.push(rectToShape([nx, ny, nw, nh]));
+      });
+    }
+    if (def.polys) {
+      def.polys.forEach((p) => {
+        shapes.push(polyToShape(p.map(([px, py]) => [slimX(px), py])));
+      });
+    }
+    return shapes;
+  }
+
+  if (activeFontStyle === 'stencil') {
+    // Split tall vertical strokes horizontally at mid-height to create crisp industrial stencil cuts
+    if (def.rects) {
+      def.rects.forEach(([x, y, w, h]) => {
+        if (h >= 5.2 && w <= 1.8) {
+          const gap = 0.62;
+          const mid = 3.5;
+          shapes.push(rectToShape([x, y, w, mid - gap / 2 - y]));
+          shapes.push(rectToShape([x, mid + gap / 2, w, y + h - (mid + gap / 2)]));
+        } else if (w >= 3.2 && h <= 1.6) {
+          // Small center break in horizontal top/bottom bars
+          const gap = 0.55;
+          const cx = x + w / 2;
+          shapes.push(rectToShape([x, y, cx - gap / 2 - x, h]));
+          shapes.push(rectToShape([cx + gap / 2, y, x + w - (cx + gap / 2), h]));
+        } else {
+          shapes.push(rectToShape([x, y, w, h]));
+        }
+      });
+    }
+    if (def.polys) def.polys.forEach((p) => shapes.push(polyToShape(p)));
+    return shapes;
+  }
+
+  // Default: bold printable Block style
+  if (def.rects) def.rects.forEach((r) => shapes.push(rectToShape(r)));
+  if (def.polys) def.polys.forEach((p) => shapes.push(polyToShape(p)));
+  return shapes;
+}
+
 export interface FlatTextOptions {
   text: string;
   maxWidth: number;
@@ -447,7 +505,7 @@ export function buildExtrudedTextGroup(opts: FlatTextOptions): THREE.Group {
   const clean = (opts.text || '').toUpperCase().replace(/[^A-Z0-9_\-./+><&#: ]/g, '').trim();
   if (!clean) return group;
 
-  const spacing = opts.spacing ?? 1.05;
+  const spacing = opts.spacing ?? (activeFontStyle === 'slim' ? 1.25 : 1.05);
   let totalWidth = 0;
   for (let i = 0; i < clean.length; i++) {
     const def = GLYPHS[clean[i]] ?? GLYPHS[' '];
@@ -467,9 +525,7 @@ export function buildExtrudedTextGroup(opts: FlatTextOptions): THREE.Group {
   let cursorX = -totalWidth / 2;
   for (let i = 0; i < clean.length; i++) {
     const def = GLYPHS[clean[i]] ?? GLYPHS[' '];
-    const shapes: THREE.Shape[] = [];
-    if (def.rects) def.rects.forEach((r) => shapes.push(rectToShape(r)));
-    if (def.polys) def.polys.forEach((p) => shapes.push(polyToShape(p)));
+    const shapes = getStyledGlyphShapes(def);
 
     if (shapes.length > 0) {
       // Extrude each stroke as its own closed watertight mesh so touching strokes
@@ -515,7 +571,7 @@ export function buildCurvedTextGroup(opts: CurvedTextOptions): THREE.Group {
   const clean = (opts.text || '').toUpperCase().replace(/[^A-Z0-9_\-./+><&#: ]/g, '').trim();
   if (!clean) return group;
 
-  const spacing = 1.05;
+  const spacing = activeFontStyle === 'slim' ? 1.25 : 1.05;
   let totalWidth = 0;
   for (let i = 0; i < clean.length; i++) {
     const def = GLYPHS[clean[i]] ?? GLYPHS[' '];
@@ -533,9 +589,7 @@ export function buildCurvedTextGroup(opts: CurvedTextOptions): THREE.Group {
     const centerChar = cursorX + def.width / 2;
     const angle = (centerChar / totalWidth - 0.5) * actualArc;
 
-    const shapes: THREE.Shape[] = [];
-    if (def.rects) def.rects.forEach((r) => shapes.push(rectToShape(r)));
-    if (def.polys) def.polys.forEach((p) => shapes.push(polyToShape(p)));
+    const shapes = getStyledGlyphShapes(def);
 
     if (shapes.length > 0) {
       const holder = new THREE.Group();

@@ -50,7 +50,9 @@ export function createLayerLineBumpTexture(maxAnisotropy: number): THREE.CanvasT
  */
 export function createBuildPlateTexture(
   theme: 'amber' | 'emerald',
-  maxAnisotropy: number
+  maxAnisotropy: number,
+  bedSizeMm = 220,
+  outOfBounds = false
 ): THREE.CanvasTexture {
   const size = 1024;
   const canvas = document.createElement('canvas');
@@ -60,9 +62,21 @@ export function createBuildPlateTexture(
 
   const bg = theme === 'amber' ? '#131210' : '#0F141B';
   const minor = theme === 'amber' ? 'rgba(255, 240, 214, 0.055)' : 'rgba(200, 222, 245, 0.055)';
-  const major = theme === 'amber' ? 'rgba(245, 158, 11, 0.17)' : 'rgba(16, 185, 129, 0.17)';
-  const border = theme === 'amber' ? 'rgba(245, 158, 11, 0.28)' : 'rgba(16, 185, 129, 0.28)';
-  const label = theme === 'amber' ? 'rgba(245, 158, 11, 0.42)' : 'rgba(16, 185, 129, 0.42)';
+  const major = outOfBounds
+    ? 'rgba(239, 68, 68, 0.24)'
+    : theme === 'amber'
+      ? 'rgba(245, 158, 11, 0.17)'
+      : 'rgba(16, 185, 129, 0.17)';
+  const border = outOfBounds
+    ? 'rgba(239, 68, 68, 0.85)'
+    : theme === 'amber'
+      ? 'rgba(245, 158, 11, 0.28)'
+      : 'rgba(16, 185, 129, 0.28)';
+  const label = outOfBounds
+    ? 'rgba(248, 113, 113, 0.92)'
+    : theme === 'amber'
+      ? 'rgba(245, 158, 11, 0.48)'
+      : 'rgba(16, 185, 129, 0.48)';
 
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, size, size);
@@ -81,11 +95,10 @@ export function createBuildPlateTexture(
   ctx.fillStyle = radial;
   ctx.fillRect(0, 0, size, size);
 
-  // 240mm x 240mm grid -> 24 major 10mm cells (minor every 5mm = 48 cells)
-  const cells = 24;
+  // Dynamic millimeter grid (10mm major cells, 5mm minor cells)
+  const cells = bedSizeMm / 10;
   const cellPx = size / cells;
 
-  // Minor grid (5mm)
   ctx.strokeStyle = minor;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -98,7 +111,6 @@ export function createBuildPlateTexture(
   }
   ctx.stroke();
 
-  // Major grid (10mm)
   ctx.strokeStyle = major;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -123,20 +135,24 @@ export function createBuildPlateTexture(
 
   // Outer perimeter frame
   ctx.strokeStyle = border;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = outOfBounds ? 8 : 3;
   ctx.strokeRect(2, 2, size - 4, size - 4);
 
   // Subtle millimeter axis tick labels
   ctx.fillStyle = label;
   ctx.font = '500 18px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
-  for (let i = -10; i <= 10; i += 5) {
+  const maxTick = Math.floor(bedSizeMm / 20 - 1);
+  for (let i = -maxTick; i <= maxTick; i += 4) {
     if (i === 0) continue;
     const x = size / 2 + i * cellPx;
     ctx.fillText(`${i * 10}`, x, size - 16);
   }
   ctx.textAlign = 'left';
-  ctx.fillText('240 × 240 mm', 20, 32);
+  const badge = outOfBounds
+    ? `${bedSizeMm} × ${bedSizeMm} mm  ·  EXCEEDS BED`
+    : `${bedSizeMm} × ${bedSizeMm} mm`;
+  ctx.fillText(badge, 20, 32);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;

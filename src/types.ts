@@ -86,8 +86,27 @@ export type ProfileCategory =
 
 export type FinishId = 'matte-pla' | 'satin-silk' | 'anodized-metal';
 export type LabelStyleId = 'raised' | 'framed';
+export type FontStyleId = 'block' | 'slim' | 'stencil';
+export type ExportPresetId = 'standard' | 'bambu' | 'creality';
+export type BuildPlateId = '180' | '220' | '256';
 export type ThemeId = 'amber' | 'emerald';
 export type CameraPresetId = 'iso' | 'front' | 'top' | 'side';
+
+export interface ColorSlotInfo {
+  sourceHex: string;
+  effectiveHex: string;
+  triangleCount: number;
+  labels: string[];
+}
+
+export interface MeshHealthReport {
+  isWatertight: boolean;
+  openEdges: number;
+  nonManifoldEdges: number;
+  degenerateTris: number;
+  overhangPct: number;
+  needsSupports: boolean;
+}
 
 export interface HolderProfileMeta {
   id: HolderProfileId;
@@ -107,13 +126,24 @@ export interface PenHolderConfig {
   profile: HolderProfileId;
   customName: string;
   labelStyle: LabelStyleId;
+  fontStyle: FontStyleId;
   textScale: number; // 0.65 - 1.25
   textDepth: number; // 1.0 - 4.0 mm
   scale: number; // 0.8 - 1.35
   bodyColor: string;
   textColor: string;
   accentColor: string;
+  colorOverrides: Record<string, string>;
+  maxColors4: boolean;
   finish: FinishId;
+  exportPreset: ExportPresetId;
+  embedThumbnail: boolean;
+  buildPlateSize: BuildPlateId;
+  showOverhangs: boolean;
+  cutawayPct: number; // 15 - 100
+  filamentPricePerKg: number;
+  infillPct: number;
+  layerHeightMm: number;
   showProps: boolean;
   showLayerLines: boolean;
   showGrid: boolean;
@@ -128,7 +158,13 @@ export interface PrintStats {
   volumeCm3: number;
   weightGrams: number;
   estimatedMinutes: number;
+  estimatedCostUsd: number;
   triangleCount: number;
+  fitsBuildPlate: boolean;
+  meshHealth?: MeshHealthReport;
+  colorSlots?: ColorSlotInfo[];
+  uniqueExportColors?: number;
+  mergedFromColors?: number;
 }
 
 export const PROFILE_CATEGORIES: { id: ProfileCategory; label: string }[] = [
@@ -1016,17 +1052,46 @@ export const FINISH_OPTIONS: { id: FinishId; label: string; roughness: number; m
   { id: 'anodized-metal', label: 'Metal', roughness: 0.30, metalness: 0.82 },
 ];
 
+export const FONT_STYLE_OPTIONS: { id: FontStyleId; label: string }[] = [
+  { id: 'block', label: 'Block' },
+  { id: 'slim', label: 'Slim' },
+  { id: 'stencil', label: 'Stencil' },
+];
+
+export const EXPORT_PRESETS: { id: ExportPresetId; label: string; hint: string }[] = [
+  { id: 'standard', label: 'Standard', hint: 'Clean 3MF Core for Cura, PrusaSlicer & viewers' },
+  { id: 'bambu', label: 'Bambu / Orca', hint: 'Includes extruder slot map & embedded preview' },
+  { id: 'creality', label: 'Creality Print', hint: 'Includes CFS filament colors & plate preview' },
+];
+
+export const BUILD_PLATES: { id: BuildPlateId; sizeMm: number; label: string; printers: string }[] = [
+  { id: '180', sizeMm: 180, label: '180 mm', printers: 'A1 mini / Prusa Mini' },
+  { id: '220', sizeMm: 220, label: '220 mm', printers: 'Ender 3 / K1 / Neptune' },
+  { id: '256', sizeMm: 256, label: '256 mm', printers: 'X1C / P1S / A1 / K1 Max' },
+];
+
 export const DEFAULT_CONFIG: PenHolderConfig = {
   profile: 'server-rack',
   customName: 'MUDDASSAR',
   labelStyle: 'raised',
+  fontStyle: 'block',
   textScale: 1.0,
   textDepth: 2.4,
   scale: 1.0,
   bodyColor: '#25282E',
   textColor: '#E8A838',
   accentColor: '#3E444F',
+  colorOverrides: {},
+  maxColors4: false,
   finish: 'matte-pla',
+  exportPreset: 'bambu',
+  embedThumbnail: true,
+  buildPlateSize: '220',
+  showOverhangs: false,
+  cutawayPct: 100,
+  filamentPricePerKg: 22,
+  infillPct: 15,
+  layerHeightMm: 0.2,
   showProps: true,
   showLayerLines: true,
   showGrid: true,

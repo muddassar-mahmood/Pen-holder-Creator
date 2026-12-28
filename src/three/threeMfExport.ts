@@ -1,157 +1,6 @@
 import * as THREE from 'three';
-
-/**
- * Computes standard IEEE 802.3 CRC-32 for ZIP archive entries.
- */
-const CRC_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i++) {
-    let c = i;
-    for (let k = 0; k < 8; k++) {
-      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    }
-    table[i] = c >>> 0;
-  }
-  return table;
-})();
-
-function crc32(data: Uint8Array): number {
-  let crc = 0xffffffff;
-  for (let i = 0; i < data.length; i++) {
-    crc = CRC_TABLE[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
-async function deflateRawIfSupported(
-  raw: Uint8Array
-): Promise<{ data: Uint8Array; method: 0 | 8 }> {
-  if (typeof CompressionStream === 'undefined' || raw.length < 128) {
-    return { data: raw, method: 0 };
-  }
-  try {
-    const cs = new CompressionStream('deflate-raw');
-    const writer = cs.writable.getWriter();
-    const reader = cs.readable.getReader();
-
-    const copy = new Uint8Array(raw.byteLength);
-    copy.set(raw);
-    const writePromise = writer.write(copy).then(() => writer.close());
-
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      total += value.byteLength;
-    }
-    await writePromise;
-
-    const compressed = new Uint8Array(total);
-    let offset = 0;
-    for (const c of chunks) {
-      compressed.set(c, offset);
-      offset += c.byteLength;
-    }
-    return compressed.byteLength < raw.byteLength
-      ? { data: compressed, method: 8 }
-      : { data: raw, method: 0 };
-  } catch {
-    return { data: raw, method: 0 };
-  }
-}
-
-interface ZipEntryInput {
-  name: string;
-  content: Uint8Array;
-}
-
-/**
- * Pure client-side ZIP builder compatible with OPC / 3MF parsers
- * (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura, Windows 3D Viewer).
- */
-async function buildZipArchive(entries: ZipEntryInput[]): Promise<ArrayBuffer> {
-  const encoder = new TextEncoder();
-  const localParts: Uint8Array[] = [];
-  const centralParts: Uint8Array[] = [];
-  let localOffset = 0;
-
-  for (const entry of entries) {
-    const nameBytes = encoder.encode(entry.name);
-    const crc = crc32(entry.content);
-    const { data, method } = await deflateRawIfSupported(entry.content);
-
-    // Local File Header (30 bytes + name)
-    const lfh = new Uint8Array(30 + nameBytes.length);
-    const lv = new DataView(lfh.buffer);
-    lv.setUint32(0, 0x04034b50, true); // signature
-    lv.setUint16(4, 20, true); // version needed
-    lv.setUint16(6, 0, true); // flags
-    lv.setUint16(8, method, true); // compression (0=store, 8=deflate)
-    lv.setUint16(10, 0, true); // mod time
-    lv.setUint16(12, 0x5421, true); // mod date
-    lv.setUint32(14, crc, true);
-    lv.setUint32(18, data.byteLength, true);
-    lv.setUint32(22, entry.content.byteLength, true);
-    lv.setUint16(26, nameBytes.length, true);
-    lv.setUint16(28, 0, true); // extra len
-    lfh.set(nameBytes, 30);
-
-    localParts.push(lfh, data);
-
-    // Central Directory Header (46 bytes + name)
-    const cdh = new Uint8Array(46 + nameBytes.length);
-    const cv = new DataView(cdh.buffer);
-    cv.setUint32(0, 0x02014b50, true); // signature
-    cv.setUint16(4, 20, true); // version made by
-    cv.setUint16(6, 20, true); // version needed
-    cv.setUint16(8, 0, true); // flags
-    cv.setUint16(10, method, true);
-    cv.setUint16(12, 0, true); // mod time
-    cv.setUint16(14, 0x5421, true); // mod date
-    cv.setUint32(16, crc, true);
-    cv.setUint32(20, data.byteLength, true);
-    cv.setUint32(24, entry.content.byteLength, true);
-    cv.setUint16(28, nameBytes.length, true);
-    cv.setUint16(30, 0, true); // extra len
-    cv.setUint16(32, 0, true); // comment len
-    cv.setUint16(34, 0, true); // disk start
-    cv.setUint16(36, 0, true); // internal attr
-    cv.setUint32(38, 0, true); // external attr
-    cv.setUint32(42, localOffset, true);
-    cdh.set(nameBytes, 46);
-
-    centralParts.push(cdh);
-    localOffset += lfh.byteLength + data.byteLength;
-  }
-
-  const centralSize = centralParts.reduce((s, p) => s + p.byteLength, 0);
-  const eocd = new Uint8Array(22);
-  const ev = new DataView(eocd.buffer);
-  ev.setUint32(0, 0x06054b50, true);
-  ev.setUint16(4, 0, true);
-  ev.setUint16(6, 0, true);
-  ev.setUint16(8, entries.length, true);
-  ev.setUint16(10, entries.length, true);
-  ev.setUint32(12, centralSize, true);
-  ev.setUint32(16, localOffset, true);
-  ev.setUint16(20, 0, true);
-
-  const totalSize = localOffset + centralSize + eocd.byteLength;
-  const out = new Uint8Array(totalSize);
-  let pos = 0;
-  for (const p of localParts) {
-    out.set(p, pos);
-    pos += p.byteLength;
-  }
-  for (const p of centralParts) {
-    out.set(p, pos);
-    pos += p.byteLength;
-  }
-  out.set(eocd, pos);
-  return out.buffer;
-}
+import { ExportPresetId } from '../types';
+import { buildZipArchive, triggerBlobDownload, ZipEntryInput } from './zipUtil';
 
 function escapeXml(value: string): string {
   return value
@@ -178,21 +27,36 @@ const _v0 = new THREE.Vector3();
 const _v1 = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
 
-function getMaterialHex(mat: THREE.Material | THREE.Material[] | undefined): {
+function getMaterialHex(
+  mesh: THREE.Mesh,
+  colorMap?: Record<string, string>
+): {
   hex: string;
   isBackSideOnly: boolean;
 } {
-  const m = Array.isArray(mat) ? mat[0] : mat;
+  const m = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
   if (!m) return { hex: '#CCCCCC', isBackSideOnly: false };
   const isBackSideOnly = m.side === THREE.BackSide;
+  let hex = '#CCCCCC';
+  const orig = mesh.userData?.originalHex as string | undefined;
   const std = m as THREE.MeshStandardMaterial;
   if (std.color && typeof std.color.getHexString === 'function') {
-    return {
-      hex: `#${std.color.getHexString(THREE.SRGBColorSpace).toUpperCase()}`,
-      isBackSideOnly,
-    };
+    hex = `#${std.color.getHexString(THREE.SRGBColorSpace).toUpperCase()}`;
+  } else if (orig) {
+    hex = orig.toUpperCase();
   }
-  return { hex: '#CCCCCC', isBackSideOnly };
+  if (orig && colorMap && colorMap[orig.toUpperCase()]) {
+    hex = colorMap[orig.toUpperCase()].toUpperCase();
+  } else if (colorMap && colorMap[hex]) {
+    hex = colorMap[hex].toUpperCase();
+  }
+  return { hex, isBackSideOnly };
+}
+
+export interface MultiColor3MFOptions {
+  preset?: ExportPresetId;
+  colorMap?: Record<string, string>;
+  thumbnailPng?: Uint8Array | null;
 }
 
 export interface MultiColor3MFResult {
@@ -205,14 +69,18 @@ export interface MultiColor3MFResult {
  * Exports one or more labeled Three.js Object3D groups as a slicer-ready
  * multi-color OPC .3MF archive (Z-up, millimeters, flush on Z = 0).
  *
- * Groups geometry by semantic part + exact sRGB color so Bambu Studio,
- * OrcaSlicer, PrusaSlicer, and Cura automatically load every color as a
- * locked sub-object in one assembly with `<basematerials>` display colors.
+ * Supports target slicer presets (`standard`, `bambu`, `creality`),
+ * optional color remapping / 4-color reduction, and embedded PNG preview thumbnails.
  */
 export async function buildMultiColor3MF(
   inputs: { label: string; group: THREE.Object3D }[],
-  modelName = 'PenForge Model'
+  modelName = 'PenForge Model',
+  options: MultiColor3MFOptions = {}
 ): Promise<MultiColor3MFResult> {
+  const preset: ExportPresetId = options.preset ?? 'bambu';
+  const includeSlicerMeta = preset === 'bambu' || preset === 'creality';
+  const hasThumbnail = Boolean(options.thumbnailPng && options.thumbnailPng.byteLength > 0);
+
   // Convert Y-up (Three.js) to Z-up (3D printing slicers): (x, y, z) -> (x, -z, y)
   const rotZUp = new THREE.Matrix4().makeRotationX(Math.PI / 2);
   const worldMat = new THREE.Matrix4();
@@ -278,7 +146,7 @@ export async function buildMultiColor3MF(
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh || !mesh.geometry) return;
 
-      const { hex, isBackSideOnly } = getMaterialHex(mesh.material);
+      const { hex, isBackSideOnly } = getMaterialHex(mesh, options.colorMap);
       // Skip purely visual open BackSide depth-shadow liners so slicers don't get phantom filament slots
       if (isBackSideOnly) return;
 
@@ -390,11 +258,19 @@ export async function buildMultiColor3MF(
   });
 
   const assemblyId = nonEmptyBuckets.length + 2;
+  const appLabel =
+    preset === 'bambu'
+      ? 'BambuStudio-01.10.00'
+      : preset === 'creality'
+        ? 'CrealityPrint-5.1.0'
+        : 'PenForge';
+
   const modelXml = [
     `<?xml version="1.0" encoding="UTF-8"?>`,
     `<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">`,
     `  <metadata name="Title">${escapeXml(modelName)}</metadata>`,
-    `  <metadata name="Application">PenForge</metadata>`,
+    `  <metadata name="Application">${escapeXml(appLabel)}</metadata>`,
+    `  <metadata name="Designer">PenForge</metadata>`,
     `  <resources>`,
     `    <basematerials id="1">`,
     baseMaterialLines.join('\n'),
@@ -412,73 +288,104 @@ export async function buildMultiColor3MF(
     `</model>`,
   ].join('\n');
 
+  const contentTypeDefaults = [
+    `  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>`,
+    `  <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>`,
+  ];
+  if (hasThumbnail) {
+    contentTypeDefaults.push(`  <Default Extension="png" ContentType="image/png"/>`);
+  }
+  if (includeSlicerMeta) {
+    contentTypeDefaults.push(`  <Default Extension="config" ContentType="application/xml"/>`);
+  }
+
   const contentTypesXml = [
     `<?xml version="1.0" encoding="UTF-8"?>`,
     `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">`,
-    `  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>`,
-    `  <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>`,
+    ...contentTypeDefaults,
     `</Types>`,
   ].join('\n');
 
+  const relEntries = [
+    `  <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>`,
+  ];
+  if (hasThumbnail) {
+    relEntries.push(
+      `  <Relationship Target="/Metadata/plate_1.png" Id="rel1" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail"/>`
+    );
+  }
   const relsXml = [
     `<?xml version="1.0" encoding="UTF-8"?>`,
     `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`,
-    `  <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>`,
+    ...relEntries,
     `</Relationships>`,
   ].join('\n');
 
-  // Bambu Studio / OrcaSlicer / Creality Print multi-color filament mapping metadata
-  const partMetaLines = nonEmptyBuckets.map((bucket, idx) => {
-    const objectId = idx + 2;
-    const extruder = (colorToIndex.get(bucket.hex) ?? 0) + 1; // 1-indexed filament slot
-    const partName = `${bucket.label} (${bucket.hex})`;
-    return [
-      `    <part id="${objectId}" subtype="normal_part">`,
-      `      <metadata key="name" value="${escapeXml(partName)}"/>`,
-      `      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>`,
-      `      <metadata key="extruder" value="${extruder}"/>`,
-      `    </part>`,
-    ].join('\n');
-  });
-
-  const modelSettingsXml = [
-    `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<config>`,
-    `  <object id="${assemblyId}">`,
-    `    <metadata key="name" value="${escapeXml(modelName)}"/>`,
-    `    <metadata key="extruder" value="1"/>`,
-    partMetaLines.join('\n'),
-    `  </object>`,
-    `  <plate>`,
-    `    <metadata key="plater_id" value="1"/>`,
-    `    <metadata key="plater_name" value=""/>`,
-    `    <metadata key="locked" value="false"/>`,
-    `    <model_instance>`,
-    `      <metadata key="object_id" value="${assemblyId}"/>`,
-    `      <metadata key="instance_id" value="0"/>`,
-    `      <metadata key="identify_id" value="1"/>`,
-    `    </model_instance>`,
-    `  </plate>`,
-    `</config>`,
-  ].join('\n');
-
-  const projectSettingsJson = JSON.stringify(
-    {
-      filament_colour: orderedColors,
-      filament_type: orderedColors.map(() => 'PLA'),
-    },
-    null,
-    2
-  );
-
   const encoder = new TextEncoder();
-  const buffer = await buildZipArchive([
+  const entries: ZipEntryInput[] = [
     { name: '[Content_Types].xml', content: encoder.encode(contentTypesXml) },
     { name: '_rels/.rels', content: encoder.encode(relsXml) },
     { name: '3D/3dmodel.model', content: encoder.encode(modelXml) },
-    { name: 'Metadata/model_settings.config', content: encoder.encode(modelSettingsXml) },
-    { name: 'Metadata/project_settings.config', content: encoder.encode(projectSettingsJson) },
-  ]);
+  ];
+
+  if (hasThumbnail && options.thumbnailPng) {
+    entries.push({ name: 'Metadata/plate_1.png', content: options.thumbnailPng });
+  }
+
+  if (includeSlicerMeta) {
+    const partMetaLines = nonEmptyBuckets.map((bucket, idx) => {
+      const objectId = idx + 2;
+      const extruder = (colorToIndex.get(bucket.hex) ?? 0) + 1;
+      const partName = `${bucket.label} (${bucket.hex})`;
+      return [
+        `    <part id="${objectId}" subtype="normal_part">`,
+        `      <metadata key="name" value="${escapeXml(partName)}"/>`,
+        `      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>`,
+        `      <metadata key="extruder" value="${extruder}"/>`,
+        `    </part>`,
+      ].join('\n');
+    });
+
+    const modelSettingsXml = [
+      `<?xml version="1.0" encoding="UTF-8"?>`,
+      `<config>`,
+      `  <object id="${assemblyId}">`,
+      `    <metadata key="name" value="${escapeXml(modelName)}"/>`,
+      `    <metadata key="extruder" value="1"/>`,
+      partMetaLines.join('\n'),
+      `  </object>`,
+      `  <plate>`,
+      `    <metadata key="plater_id" value="1"/>`,
+      `    <metadata key="plater_name" value=""/>`,
+      `    <metadata key="locked" value="false"/>`,
+      ...(hasThumbnail
+        ? [`    <metadata key="thumbnail_file" value="Metadata/plate_1.png"/>`]
+        : []),
+      `    <model_instance>`,
+      `      <metadata key="object_id" value="${assemblyId}"/>`,
+      `      <metadata key="instance_id" value="0"/>`,
+      `      <metadata key="identify_id" value="1"/>`,
+      `    </model_instance>`,
+      `  </plate>`,
+      `</config>`,
+    ].join('\n');
+
+    const projectSettingsJson = JSON.stringify(
+      {
+        filament_colour: orderedColors,
+        filament_type: orderedColors.map(() => 'PLA'),
+      },
+      null,
+      2
+    );
+
+    entries.push(
+      { name: 'Metadata/model_settings.config', content: encoder.encode(modelSettingsXml) },
+      { name: 'Metadata/project_settings.config', content: encoder.encode(projectSettingsJson) }
+    );
+  }
+
+  const buffer = await buildZipArchive(entries);
 
   return {
     buffer,
@@ -488,13 +395,5 @@ export async function buildMultiColor3MF(
 }
 
 export function trigger3MFDownload(buffer: ArrayBuffer, filename: string) {
-  const blob = new Blob([buffer], { type: 'model/3mf' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  triggerBlobDownload(buffer, filename, 'model/3mf');
 }

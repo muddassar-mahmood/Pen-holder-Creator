@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PenHolderConfig, FINISH_OPTIONS } from '../types';
-import { buildCurvedTextGroup, buildExtrudedTextGroup } from './textBuilder';
+import { buildCurvedTextGroup, buildExtrudedTextGroup, setActiveFontStyle } from './textBuilder';
 import {
   makeHollowExtrude,
   makeNameplate,
@@ -41,6 +41,7 @@ export function buildPenHolderModel(
   const bodyGroup = new THREE.Group();
   const textGroup = new THREE.Group();
   const propsGroup = new THREE.Group();
+  setActiveFontStyle(config.fontStyle ?? 'block');
 
   const finishSpec = FINISH_OPTIONS.find((f) => f.id === config.finish) ?? FINISH_OPTIONS[0];
   const bumpScale = config.showLayerLines ? 0.34 : 0.0;

@@ -9,11 +9,21 @@ const _e2 = new THREE.Vector3();
 const _n = new THREE.Vector3();
 const _cross = new THREE.Vector3();
 
+export interface PrintEstimateOptions {
+  infillPct?: number;
+  layerHeightMm?: number;
+  filamentPricePerKg?: number;
+  buildPlateMm?: number;
+}
+
 /**
  * Collects all triangles in world space from the provided Object3D groups,
- * computes accurate bounding dimensions, triangle count, volume, and filament estimates.
+ * computes accurate bounding dimensions, triangle count, volume, cost, and filament estimates.
  */
-export function computePrintStats(groups: THREE.Object3D[]): PrintStats {
+export function computePrintStats(
+  groups: THREE.Object3D[],
+  options: PrintEstimateOptions = {}
+): PrintStats {
   const box = new THREE.Box3();
   let triangleCount = 0;
   let signedVolumeMm3 = 0;
@@ -78,22 +88,37 @@ export function computePrintStats(groups: THREE.Object3D[]): PrintStats {
     box.getSize(size);
   }
 
+  const infillPct = Math.min(100, Math.max(5, options.infillPct ?? 15));
+  const layerHeightMm = Math.min(0.32, Math.max(0.08, options.layerHeightMm ?? 0.2));
+  const pricePerKg = Math.max(0, options.filamentPricePerKg ?? 22);
+  const buildPlateMm = options.buildPlateMm ?? 220;
+
   // Clamp volume sensibly against overlapping multi-body intersections
   const bboxVolCm3 = (size.x * size.y * size.z) / 1000;
   const rawCm3 = Math.abs(signedVolumeMm3) / 1000;
   const solidCm3 = Math.max(12, Math.min(rawCm3, bboxVolCm3 * 0.55));
-  // Typical FDM print: ~1.24 g/cm³ PLA density, ~62% effective volume (walls + 15% gyroid infill)
-  const weightGrams = Math.round(solidCm3 * 1.24 * 0.62);
-  const estimatedMinutes = Math.max(35, Math.round(weightGrams * 2.4));
+  // Effective wall + infill ratio (3 perimeters ≈ 52% base shell + remaining scaled by infill%)
+  const effectiveFill = Math.min(1.0, 0.52 + 0.48 * (infillPct / 100));
+  const weightGrams = Math.round(solidCm3 * 1.24 * effectiveFill);
+  // Layer-height speed factor relative to 0.20 mm baseline
+  const layerFactor = 0.2 / layerHeightMm;
+  const estimatedMinutes = Math.max(25, Math.round(weightGrams * 2.4 * Math.pow(layerFactor, 0.85)));
+  const estimatedCostUsd = Math.round((weightGrams / 1000) * pricePerKg * 100) / 100;
+
+  const widthMm = Math.round(size.x * 10) / 10;
+  const depthMm = Math.round(size.z * 10) / 10;
+  const heightMm = Math.round(size.y * 10) / 10;
 
   return {
-    widthMm: Math.round(size.x * 10) / 10,
-    depthMm: Math.round(size.z * 10) / 10,
-    heightMm: Math.round(size.y * 10) / 10,
+    widthMm,
+    depthMm,
+    heightMm,
     volumeCm3: Math.round(solidCm3 * 10) / 10,
     weightGrams,
     estimatedMinutes,
+    estimatedCostUsd,
     triangleCount: Math.round(triangleCount),
+    fitsBuildPlate: widthMm <= buildPlateMm - 4 && depthMm <= buildPlateMm - 4,
   };
 }
 

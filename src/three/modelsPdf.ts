@@ -226,7 +226,7 @@ export function buildPdfHolderModel(
           backingMat: darkRecessMat,
           x: 0,
           y: 16,
-          z: botW / 2 - 0.6,
+          z: botW / 2 - 1.5,
           rotX: -slopeAng,
         },
         bodyGroup,
@@ -920,11 +920,12 @@ export function buildPdfHolderModel(
 
       const curved = buildCurvedTextGroup({
         text: displayName,
-        radius: R + 5.1,
+        radius: R + 4.6,
         maxArcAngle: Math.PI * 0.72 * tScale,
         maxHeight: 10.5 * tScale,
         depth: tDepth,
         material: textMat,
+        tiltX: -0.1,
       });
       curved.position.y = 10;
       textGroup.add(curved);
@@ -1085,11 +1086,12 @@ export function buildPdfHolderModel(
 
       const curved = buildCurvedTextGroup({
         text: displayName,
-        radius: R + 5.1,
+        radius: R + 4.6,
         maxArcAngle: Math.PI * 0.72 * tScale,
         maxHeight: 10.5 * tScale,
         depth: tDepth,
         material: textMat,
+        tiltX: -0.1,
       });
       curved.position.y = 9;
       textGroup.add(curved);
@@ -1331,11 +1333,12 @@ export function buildPdfHolderModel(
       // Curved custom name around lower base pedestal
       const curved = buildCurvedTextGroup({
         text: displayName,
-        radius: 50.8,
+        radius: 49.4,
         maxArcAngle: Math.PI * 0.68 * tScale,
         maxHeight: 10.0 * tScale,
-        depth: tDepth,
+        depth: tDepth + 0.4,
         material: textMat,
+        tiltX: -0.24,
       });
       curved.position.y = 8;
       textGroup.add(curved);

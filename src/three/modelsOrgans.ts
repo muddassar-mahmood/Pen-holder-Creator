@@ -421,182 +421,398 @@ export function buildOrganHolderModel(
 
   switch (config.profile) {
     // -----------------------------------------------------------------------
-    // 1. ANATOMICAL HEART — Tapered crimson heart, aortic arch + 4 open hollow vessels
+    // 1. ANATOMICAL HEART VESSEL — Crimson striated heart, cobalt-blue & ivory
+    //    branching coronary vessels, 5 white-rimmed hollow vessel pen tubes,
+    //    and chamfered charcoal pedestal with crisp ECG heartbeat relief.
     // -----------------------------------------------------------------------
     case 'organ-heart': {
-      const heartMat = bodyMat;
-      const vesselMat = accentMat;
+      const heartMat = bodyMat; // matte crimson red (#C81D25)
+      const pedestalMat = accentMat; // matte charcoal black (#1E2228)
+      const veinBlueMat = extraMat('#1856C9', 0.48, 0.04); // cobalt blue
+      const arteryWhiteMat = extraMat('#F2EDE2', 0.50, 0.03); // ivory cream
 
-      // Sleek low curved plinth cradling the pointed apex cleanly for flat 3D printing
-      const baseR = 23;
-      const plinth = addShadowMesh(new THREE.CylinderGeometry(baseR, baseR + 1.2, 8.5, 40), vesselMat);
-      plinth.position.y = 4.25;
-      bodyGroup.add(plinth);
-
-      // Tapered anatomical heart body via LatheGeometry (pointed rounded apex at bottom, broad top)
-      const ventGeo = makeLatheVessel(
+      // 1) Sleek chamfered matte charcoal circular pedestal (flat bottom at y=0, flat side band y=1.5..10.5)
+      const pedTopR = 39.2;
+      const pedOuterR = 41.2;
+      const pedH = 12.6;
+      const pedGeo = makeLatheVessel(
         [
-          [0, 6],
-          [8, 8],
-          [16, 15],
-          [24, 28],
-          [28, 42],
-          [26.5, 55],
-          [21, 63],
-          [12, 65],
-          [0, 63],
+          [0, 0],
+          [pedOuterR - 1.1, 0],
+          [pedOuterR, 1.5],
+          [pedOuterR, pedH - 2.1],
+          [pedTopR, pedH],
+          [0, pedH],
         ],
-        38
+        72
       );
-      ventGeo.scale(0.96, 1.0, 0.80);
-      const vent = addShadowMesh(ventGeo, heartMat);
-      vent.position.set(1, 0, 0);
-      vent.rotation.z = 0.24; // tilt apex subtly toward viewer's right (+X)
-      bodyGroup.add(vent);
+      bodyGroup.add(addShadowMesh(pedGeo, pedestalMat));
 
-      // Rounded left ventricle bulge on right-front (+X, +Z) for rich sculpted volume
-      const lv = addShadowMesh(new THREE.SphereGeometry(20, 26, 20), heartMat);
-      lv.scale.set(0.92, 1.22, 0.88);
-      lv.position.set(6, 36, 3);
-      lv.rotation.z = 0.28;
-      bodyGroup.add(lv);
-
-      // Right atrium lobe on viewer's left (-X)
-      const ra = addShadowMesh(new THREE.SphereGeometry(16, 22, 18), heartMat);
-      ra.scale.set(0.88, 1.05, 0.82);
-      ra.position.set(-16, 46, 0);
-      bodyGroup.add(ra);
-
-      // Tucked left auricle ear-flap hugging the upper right shoulder (+X)
-      const auricleCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(10, 56, 8),
-        new THREE.Vector3(19, 54, 12),
-        new THREE.Vector3(24, 48, 8),
-      ]);
-      bodyGroup.add(
-        addShadowMesh(
-          makeVariableTubeGeometry(auricleCurve, 16, 12, (t) => 5.5 + Math.sin(t * Math.PI) * 3.0),
-          heartMat
-        )
-      );
-
-      // Subtle diagonal coronary artery / interventricular groove wrapping the front face
-      const coronaryCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-4, 59, 17.5),
-        new THREE.Vector3(-2, 46, 22.8),
-        new THREE.Vector3(4, 30, 20.5),
-        new THREE.Vector3(12, 15, 13.5),
-      ]);
-      bodyGroup.add(
-        addShadowMesh(
-          makeVariableTubeGeometry(coronaryCurve, 22, 10, (t) => 2.0 + (1 - t) * 1.1),
-          vesselMat
-        )
-      );
-
-      // Iconic curved AORTIC ARCH sweeping over the crown from center-front to back-left
-      const archCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-2, 58, 2),
-        new THREE.Vector3(-4, 76, 0),
-        new THREE.Vector3(2, 82, -2),
-        new THREE.Vector3(10, 75, -5),
-        new THREE.Vector3(12, 58, -8),
-      ]);
-      bodyGroup.add(
-        addShadowMesh(
-          makeVariableTubeGeometry(archCurve, 28, 16, () => 8.2),
-          heartMat
-        )
-      );
-
-      // Right-side horizontal pulmonary trunk stubs emerging on viewer's right (+X)
-      for (const py of [58, 63]) {
-        const stub = makeOpenVesselTube(
-          new THREE.Vector3(12, py, -3),
-          new THREE.Vector3(28, py + 1, -2),
-          4.8,
-          2.9,
-          heartMat,
-          darkRecessMat,
-          0.45
-        );
-        bodyGroup.add(stub);
+      // Center custom name cleanly on the flat front pedestal band (y=1.5..10.5)
+      // and measure its exact angular half-width so the ECG wave never touches any letter!
+      let nameHalfAngle = 0;
+      const pedBandCenterY = 6.0;
+      if (displayName.length > 0) {
+        const curvedText = buildCurvedTextGroup({
+          text: displayName,
+          radius: pedOuterR - 0.15,
+          maxArcAngle: 1.12,
+          maxHeight: Math.min(6.0, 4.6 * tScale),
+          depth: tDepth + 0.5,
+          material: textMat,
+        });
+        curvedText.position.y = pedBandCenterY;
+        curvedText.updateMatrixWorld(true);
+        curvedText.traverse((obj) => {
+          if (obj instanceof THREE.Mesh && obj.geometry) {
+            const pos = obj.geometry.getAttribute('position');
+            if (!pos) return;
+            const v = new THREE.Vector3();
+            for (let i = 0; i < pos.count; i++) {
+              v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+              const ang = Math.abs(Math.atan2(v.x, v.z));
+              if (ang > nameHalfAngle) nameHalfAngle = ang;
+            }
+          }
+        });
+        textGroup.add(curvedText);
       }
 
-      // 4 REAL, UNOBSTRUCTED OPEN HOLLOW VESSEL SOCKETS rising CLEAR above the heart mass!
-      // Note: each tube starts at the upper crest so NO solid red sphere ever blocks the pen mouth!
-      const vessels: {
-        start: THREE.Vector3;
-        end: THREE.Vector3;
-        oR: number;
-        iR: number;
-        penHex: string;
-        clipHex: string;
-        penLen: number;
-      }[] = [
-        // Superior vena cava (viewer's far left, tilted slightly left)
-        {
-          start: new THREE.Vector3(-17, 50, -1),
-          end: new THREE.Vector3(-24, 83, 0),
-          oR: 9.2,
-          iR: 6.4,
-          penHex: '#181C22',
-          clipHex: '#CBD5E1',
-          penLen: 66,
-        },
-        // Brachiocephalic / left arch branch
-        {
-          start: new THREE.Vector3(-6, 70, 0),
-          end: new THREE.Vector3(-9, 92, 1),
-          oR: 6.4,
-          iR: 4.3,
-          penHex: '#334155',
-          clipHex: '#E2E8F0',
-          penLen: 46,
-        },
-        // Left common carotid / center arch branch
-        {
-          start: new THREE.Vector3(3, 72, -1),
-          end: new THREE.Vector3(4, 94, -1),
-          oR: 6.4,
-          iR: 4.3,
-          penHex: '#64748B',
-          clipHex: '#CBD5E1',
-          penLen: 46,
-        },
-        // Pulmonary artery / right-side wide socket
-        {
-          start: new THREE.Vector3(14, 54, 1),
-          end: new THREE.Vector3(21, 79, 2),
-          oR: 8.6,
-          iR: 5.9,
-          penHex: '#1E293B',
-          clipHex: '#E2E8F0',
-          penLen: 60,
-        },
+      // Helper to add a smooth, continuous embossed ECG polyline with rounded corner joints
+      const addEcgWave = (pts: [number, number][], baseY: number, radius = 0.68) => {
+        const vecs = pts.map(([angOff, dy]) => {
+          const th = Math.PI * 0.5 + angOff;
+          const r = pedOuterR + 0.18;
+          return new THREE.Vector3(Math.cos(th) * r, baseY + dy, Math.sin(th) * r);
+        });
+        for (let i = 0; i < vecs.length - 1; i++) {
+          const seg = new THREE.LineCurve3(vecs[i], vecs[i + 1]);
+          bodyGroup.add(
+            addShadowMesh(
+              makeVariableTubeGeometry(seg, 2, 10, () => radius, true, true),
+              pedestalMat
+            )
+          );
+        }
+        for (let i = 1; i < vecs.length - 1; i++) {
+          const joint = addShadowMesh(new THREE.SphereGeometry(radius, 10, 8), pedestalMat);
+          joint.position.copy(vecs[i]);
+          bodyGroup.add(joint);
+        }
+      };
+
+      if (displayName.length === 0) {
+        // Generic heart: full uninterrupted iconic ECG pulse wrapping across the front rim
+        addEcgWave(
+          [
+            [-1.32, 0], [-0.90, 0], [-0.79, 0.9], [-0.68, 0],
+            [-0.55, 0], [-0.46, -1.6], [-0.34, 3.8], [-0.22, -2.2], [-0.10, 0],
+            [0.08, 0], [0.22, 1.1], [0.36, 0], [0.64, 0],
+            [0.76, -1.1], [0.87, 2.8], [0.98, -1.4], [1.09, 0], [1.38, 0],
+          ],
+          pedBandCenterY
+        );
+      } else {
+        // Named heart: flank symmetric ECG pulses cleanly outside the name so ZERO letters intersect
+        const gapStart = nameHalfAngle + 0.16;
+        const leftPts: [number, number][] = [
+          [-(gapStart + 0.95), 0],
+          [-(gapStart + 0.72), 0],
+          [-(gapStart + 0.62), 0.85],
+          [-(gapStart + 0.52), 0],
+          [-(gapStart + 0.42), 0],
+          [-(gapStart + 0.34), -1.5],
+          [-(gapStart + 0.23), 3.4],
+          [-(gapStart + 0.12), -2.0],
+          [-gapStart, 0],
+        ];
+        const rightPts: [number, number][] = [
+          [gapStart, 0],
+          [gapStart + 0.12, -2.0],
+          [gapStart + 0.23, 3.4],
+          [gapStart + 0.34, -1.5],
+          [gapStart + 0.42, 0],
+          [gapStart + 0.52, 0],
+          [gapStart + 0.62, 0.85],
+          [gapStart + 0.72, 0],
+          [gapStart + 0.95, 0],
+        ];
+        addEcgWave(leftPts, pedBandCenterY);
+        addEcgWave(rightPts, pedBandCenterY);
+      }
+
+      // 2) Taller, sleeker, curvier striated crimson-red anatomical heart myocardium
+      //    Tapers gracefully into a narrow base on the pedestal, swells dramatically
+      //    at the rear shoulder (Side Profile), and dips smoothly into an inner top
+      //    plateau (y ~ 63) strictly BELOW the open vessel bores so all 5 pen holes
+      //    stay 100% open & hollow from top view!
+      const sampleHeartSurface = (u: number, theta: number, outOffset = 0): THREE.Vector3 => {
+        // Vertical profile u in [0..1]:
+        //   0.00 -> seated base y=11.0 (slim waist ~19.5mm)
+        //   0.62 -> widest plump chest (~36.5mm)
+        //   0.82 -> broad upper shoulder rim (y~74)
+        //   0.82..1.00 -> smooth inward roll dropping gently to plateau at y=62.5
+        const bulge = Math.sin(Math.pow(u, 0.78) * Math.PI * 0.94 + 0.12);
+        const waistBoost = 0.52 + 0.48 * Math.pow(Math.min(1, u / 0.58), 0.75);
+        let r = 17.5 + 19.6 * bulge * waistBoost;
+
+        if (u > 0.80) {
+          const t = (u - 0.80) / 0.20;
+          r *= Math.cos(t * Math.PI * 0.46);
+        }
+        if (u < 0.08) {
+          const t = u / 0.08;
+          r *= 0.82 + 0.18 * Math.sin(t * Math.PI * 0.5);
+        }
+
+        const cos = Math.cos(theta);
+        const sin = Math.sin(theta);
+
+        // Curvy anatomical silhouette: prominent high rear bulge (Side Profile) + broad shoulders
+        const rearBulge = Math.max(0, -sin) * Math.sin(Math.pow(u, 0.88) * Math.PI) * 11.2;
+        const shoulderL = Math.max(0, -cos) * Math.pow(u, 0.95) * Math.sin(u * Math.PI * 0.88) * 3.8;
+        const shoulderR = Math.max(0, cos) * Math.pow(u, 0.95) * Math.sin(u * Math.PI * 0.88) * 3.4;
+
+        // Subtle sculpted anterior conus ridge right in front of the central aorta (never blocks bore!)
+        const conusAng = Math.atan2(Math.sin(theta - Math.PI * 0.5), Math.cos(theta - Math.PI * 0.5));
+        const conusEnv = Math.exp(-conusAng * conusAng * 12) * Math.exp(-Math.pow((u - 0.76) / 0.11, 2));
+        const conusBump = conusEnv * 4.0;
+
+        // Fine organic diagonal muscle striations wrapping front & sides
+        const striationFade = Math.sin(Math.min(1, u / 0.86) * Math.PI) * 0.85;
+        const striations = Math.sin(theta * 12.0 + u * 12.5) * 0.92 * striationFade;
+
+        // Gentle oblique front groove dividing left & right ventricles
+        const gDiff = Math.atan2(
+          Math.sin(theta - (1.44 + (0.55 - u) * 0.18)),
+          Math.cos(theta - (1.44 + (0.55 - u) * 0.18))
+        );
+        const groove = Math.exp(-gDiff * gDiff * 16) * striationFade * 1.1;
+
+        const rFinal = Math.max(0, r + rearBulge + shoulderL + shoulderR + conusBump + striations - groove + outOffset);
+
+        // Graceful anatomical S-tilt matching Side Profile concept view
+        const driftX = -1.1 * u + 1.2 * Math.pow(1 - u, 1.5);
+        const driftZ = 4.2 * Math.sin(u * Math.PI * 0.65) - 3.6 * Math.sin(Math.pow(u, 1.4) * Math.PI * 0.8);
+
+        let y = 10.5 + u * 83.5;
+        // Gently dip the very center of the top cap inward so vessel bores remain 100% open!
+        if (u > 0.76) {
+          const t = (u - 0.76) / 0.24;
+          y -= t * t * 24.0;
+        }
+        // Lift the subtle anterior peak slightly in front of the aorta
+        y += conusEnv * 4.5;
+
+        return new THREE.Vector3(driftX + cos * rFinal * 0.96, y, driftZ + sin * rFinal * 0.86);
+      };
+
+      const uSegs = 56;
+      const tSegs = 80;
+      const vPos: number[] = [];
+      const vIdx: number[] = [];
+      for (let i = 0; i <= uSegs; i++) {
+        const u = i / uSegs;
+        for (let j = 0; j < tSegs; j++) {
+          const theta = (j / tSegs) * Math.PI * 2;
+          const pt = sampleHeartSurface(u, theta, 0);
+          vPos.push(pt.x, pt.y, pt.z);
+        }
+      }
+      for (let i = 0; i < uSegs; i++) {
+        const r0 = i * tSegs;
+        const r1 = (i + 1) * tSegs;
+        for (let j = 0; j < tSegs; j++) {
+          const jNext = (j + 1) % tSegs;
+          const a = r0 + j;
+          const b = r1 + j;
+          const c = r1 + jNext;
+          const d = r0 + jNext;
+          vIdx.push(a, b, d);
+          vIdx.push(b, c, d);
+        }
+      }
+      // Cap flat bottom (u=0, normal -Y) & recessed top inner plateau (u=1, normal +Y)
+      const botCenterIdx = vPos.length / 3;
+      const botSample = sampleHeartSurface(0, 0, -100);
+      vPos.push(botSample.x, botSample.y, botSample.z);
+      for (let j = 0; j < tSegs; j++) {
+        vIdx.push(botCenterIdx, j, (j + 1) % tSegs);
+      }
+      const topCenterIdx = vPos.length / 3;
+      const topSample = sampleHeartSurface(1, 0, -100);
+      vPos.push(topSample.x, topSample.y, topSample.z);
+      const topRing = uSegs * tSegs;
+      for (let j = 0; j < tSegs; j++) {
+        vIdx.push(topCenterIdx, topRing + ((j + 1) % tSegs), topRing + j);
+      }
+
+      const heartGeo = new THREE.BufferGeometry();
+      heartGeo.setAttribute('position', new THREE.Float32BufferAttribute(vPos, 3));
+      heartGeo.setIndex(vIdx);
+      heartGeo.computeVertexNormals();
+      bodyGroup.add(addShadowMesh(heartGeo, heartMat));
+
+      // Helper: watertight hollow vessel pen tube with a crisp thin ivory-white lip ring!
+      // Inner floor sits strictly ABOVE the recessed myocardium cap (y >= 67.5) so ALL 5
+      // bores look completely hollow & deep from Top View and accept real printed pens.
+      const addWhiteRimmedVessel = (
+        x: number,
+        z: number,
+        bottomY: number,
+        floorY: number,
+        topY: number,
+        outerR: number,
+        innerR: number,
+        tubeMat: THREE.Material,
+        tiltX = 0,
+        tiltZ = 0
+      ) => {
+        const g = new THREE.Group();
+        const H = topY - bottomY;
+        const innerFloorH = Math.max(4.0, floorY - bottomY);
+        const tubeGeo = makeLatheVessel(
+          [
+            [0, 0],
+            [outerR, 0],
+            [outerR, H],
+            [innerR, H],
+            [innerR, innerFloorH],
+            [0, innerFloorH],
+          ],
+          40
+        );
+        g.add(addShadowMesh(tubeGeo, tubeMat));
+
+        // Delicate thin ivory-white collar lip ring crowning the hollow tube opening
+        const lipGeo = makeLatheVessel(
+          [
+            [innerR - 0.12, H - 0.45],
+            [outerR + 0.52, H - 0.45],
+            [outerR + 0.58, H + 1.35],
+            [innerR - 0.12, H + 1.35],
+            [innerR - 0.12, H - 0.45],
+          ],
+          40
+        );
+        g.add(addShadowMesh(lipGeo, arteryWhiteMat));
+
+        g.position.set(x, bottomY, z);
+        g.rotation.set(tiltX, 0, tiltZ);
+        bodyGroup.add(g);
+      };
+
+      // 3) Five upright hollow vessel pen tubes cleanly spaced across the crown (zero overlap,
+      //    all bores open down to y=71..73 above the recessed heart plateau!).
+      //    (a) Central tall RED Aorta
+      addWhiteRimmedVessel(0, 2.0, 52.0, 73.0, 105.5, 10.6, 8.2, heartMat, 0.03, 0);
+      //    (b) Rear-left tall BLUE Superior Vena Cava
+      addWhiteRimmedVessel(-17.4, -8.2, 50.0, 72.0, 96.0, 8.0, 5.9, veinBlueMat, -0.01, 0.03);
+      //    (c) Front-left outer BLUE vessel
+      addWhiteRimmedVessel(-26.4, 5.2, 48.0, 71.5, 89.0, 7.4, 5.4, veinBlueMat, 0.03, 0.05);
+      //    (d) Rear-right RED pulmonary trunk
+      addWhiteRimmedVessel(17.2, -8.4, 50.0, 72.0, 94.5, 7.8, 5.7, heartMat, -0.01, -0.03);
+      //    (e) Front-right outer BLUE vessel
+      addWhiteRimmedVessel(26.0, 5.0, 48.0, 71.5, 89.0, 7.4, 5.4, veinBlueMat, 0.03, -0.05);
+
+      // Cute upward-angled cobalt-blue pulmonary vessel side stubs anchored strictly on the
+      // OUTER walls of the front blue tubes (never peeking inside the hollow pen bores!)
+      const addSideStub = (p0: THREE.Vector3, p1: THREE.Vector3, r0: number, r1: number) => {
+        const c = new THREE.LineCurve3(p0, p1);
+        bodyGroup.add(
+          addShadowMesh(
+            makeVariableTubeGeometry(c, 6, 16, (t) => r0 * (1 - t) + r1 * t, true, true),
+            veinBlueMat
+          )
+        );
+      };
+      addSideStub(new THREE.Vector3(-32.2, 78.5, 4.6), new THREE.Vector3(-39.2, 83.0, 3.0), 2.8, 2.2);
+      addSideStub(new THREE.Vector3(31.8, 79.0, 4.4), new THREE.Vector3(39.0, 83.8, 2.8), 2.8, 2.2);
+      addSideStub(new THREE.Vector3(31.6, 73.0, 1.8), new THREE.Vector3(38.2, 75.5, 0.2), 2.6, 2.0);
+
+      // 4) Organic surface-hugging tapered coronary vessels (cobalt-blue veins + ivory-white arteries)
+      //    Every sample point is pinned strictly onto sampleHeartSurface with tight embed
+      //    so zero vessels float away from the curved myocardium silhouette!
+      const addCoronary = (
+        uvPts: [number, number][],
+        rStart: number,
+        rEnd: number,
+        mat: THREE.Material,
+        embed = 0.08,
+        tuckStart = true,
+        tuckEnd = true
+      ) => {
+        const c2 = new THREE.CatmullRomCurve3(uvPts.map(([u, th]) => new THREE.Vector3(u, th, 0)));
+        const steps = Math.max(32, uvPts.length * 10);
+        const samples: THREE.Vector3[] = [];
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const p = c2.getPoint(t);
+          const sDip = tuckStart && t < 0.09 ? -1.4 * Math.pow(1 - t / 0.09, 1.5) : 0;
+          const eDip = tuckEnd && t > 0.88 ? -1.2 * Math.pow((t - 0.88) / 0.12, 1.5) : 0;
+          samples.push(
+            sampleHeartSurface(Math.max(0.015, Math.min(0.84, p.x)), p.y, embed + sDip + eDip)
+          );
+        }
+        const c3 = new THREE.CatmullRomCurve3(samples);
+        bodyGroup.add(
+          addShadowMesh(
+            makeVariableTubeGeometry(
+              c3,
+              steps,
+              12,
+              (t) => Math.max(0.85, rStart * (1 - t) + rEnd * t),
+              true,
+              true
+            ),
+            mat
+          )
+        );
+      };
+
+      // --- IVORY-WHITE ARTERIES (tightly hugging front, shoulders & curvy rear profile!) ---
+      addCoronary([[0.82, 1.56], [0.74, 1.92], [0.62, 2.28], [0.46, 2.62], [0.24, 2.84], [0.04, 2.92]], 2.35, 1.35, arteryWhiteMat, 0.16, true, false);
+      addCoronary([[0.70, 2.02], [0.56, 2.16], [0.40, 2.24], [0.26, 2.22]], 1.85, 1.1, arteryWhiteMat, 0.12);
+      addCoronary([[0.54, 2.14], [0.44, 1.94], [0.33, 1.84]], 1.55, 1.0, arteryWhiteMat, 0.10);
+      addCoronary([[0.68, 1.96], [0.59, 1.66], [0.49, 1.48]], 1.65, 1.05, arteryWhiteMat, 0.10);
+      addCoronary([[0.42, 2.20], [0.32, 2.06], [0.22, 1.98]], 1.35, 0.95, arteryWhiteMat, 0.08);
+
+      // Right bold descending main artery sweeping smoothly down to the charcoal pedestal
+      addCoronary([[0.80, 1.28], [0.69, 1.12], [0.52, 1.04], [0.34, 1.02], [0.16, 0.96], [0.02, 0.92]], 2.45, 1.45, arteryWhiteMat, 0.18, true, false);
+      // Right sweeping branches wrapping over the curvy shoulder & side profile
+      addCoronary([[0.76, 1.18], [0.69, 0.78], [0.60, 0.34], [0.50, -0.10], [0.40, -0.52]], 2.0, 1.15, arteryWhiteMat, 0.14);
+      addCoronary([[0.60, 1.06], [0.48, 0.70], [0.36, 0.28], [0.26, -0.14]], 1.75, 1.05, arteryWhiteMat, 0.12);
+      addCoronary([[0.42, 1.03], [0.33, 0.64], [0.22, 0.30]], 1.55, 1.0, arteryWhiteMat, 0.10);
+      addCoronary([[0.25, 1.00], [0.18, 0.64]], 1.4, 0.95, arteryWhiteMat, 0.08);
+      // Posterior ivory artery hugging the curvy back bulge (Side Profile view)
+      addCoronary([[0.62, 0.38], [0.54, -0.14], [0.44, -0.64], [0.24, -0.92], [0.04, -0.98]], 1.95, 1.15, arteryWhiteMat, 0.12, false, false);
+      addCoronary([[0.46, -0.42], [0.32, -0.22], [0.16, -0.10]], 1.45, 0.98, arteryWhiteMat, 0.08);
+
+      // --- COBALT-BLUE VEINS (iconic interventricular & diagonal trunks down to pedestal) ---
+      addCoronary([[0.82, 1.40], [0.72, 1.32], [0.56, 1.26], [0.40, 1.34], [0.20, 1.44], [0.02, 1.52]], 2.25, 1.40, veinBlueMat, 0.22, true, false);
+      addCoronary([[0.76, 1.35], [0.64, 1.62], [0.52, 1.92], [0.38, 2.28], [0.22, 2.50], [0.04, 2.62]], 1.95, 1.20, veinBlueMat, 0.18, false, false);
+      addCoronary([[0.48, 1.30], [0.35, 1.56], [0.22, 1.72]], 1.65, 1.05, veinBlueMat, 0.14);
+      addCoronary([[0.20, 1.44], [0.11, 1.26], [0.02, 1.18]], 1.50, 1.0, veinBlueMat, 0.12, false, false);
+      addCoronary([[0.30, 2.42], [0.16, 2.14], [0.04, 1.90]], 1.55, 1.0, veinBlueMat, 0.12, false, false);
+      addCoronary([[0.34, 2.40], [0.26, 2.70]], 1.30, 0.90, veinBlueMat, 0.10);
+      addCoronary([[0.64, 1.24], [0.56, 0.84], [0.46, 0.42], [0.30, 0.14], [0.10, -0.02]], 1.80, 1.10, veinBlueMat, 0.14, false, false);
+      addCoronary([[0.50, 0.62], [0.38, 0.34], [0.22, 0.18]], 1.45, 0.95, veinBlueMat, 0.10);
+
+      // 5) Sleek matte-black & silver pens/pencils seated inside the 5 open hollow tubes (propsGroup only)
+      const penConfigs: [number, number, number, string, string, number][] = [
+        [0, 2.0, 72, '#1F242B', '#CBD5E1', 0.03],
+        [-17.4, -8.2, 70, '#232830', '#E2E8F0', 0.06],
+        [-26.4, 5.2, 69, '#1A1F26', '#94A3B8', 0.10],
+        [17.2, -8.4, 70, '#282E38', '#E2E8F0', -0.06],
+        [26.0, 5.0, 69, '#1E242B', '#CBD5E1', -0.09],
       ];
-
-      vessels.forEach((v, idx) => {
-        const sleeve = makeOpenVesselTube(v.start, v.end, v.oR, v.iR, idx === 0 ? vesselMat : heartMat, darkRecessMat, 0.55);
-        trackChildMats(sleeve);
-        bodyGroup.add(sleeve);
-
-        const dir = new THREE.Vector3().subVectors(v.end, v.start).normalize();
-        const pen = makePenProp(v.penHex, v.clipHex, v.penLen, Math.min(3.6, v.iR - 0.65), idx === 1);
-        orientAlong(pen, v.start.clone().addScaledVector(dir, 5), dir);
+      penConfigs.forEach(([px, pz, py, barrel, clip, tilt]) => {
+        const pen = makePenProp(barrel, clip, 82, 3.0);
+        pen.position.set(px, py, pz);
+        pen.rotation.set(0.03, 0, tilt);
         propsGroup.add(pen);
       });
 
-      const curvedText = buildCurvedTextGroup({
-        text: displayName,
-        radius: baseR - 0.3,
-        maxArcAngle: 1.55,
-        maxHeight: 5.2 * tScale,
-        depth: tDepth + 0.6,
-        material: textMat,
-      });
-      curvedText.position.y = 4.4;
-      textGroup.add(curvedText);
       break;
     }
 
@@ -735,133 +951,318 @@ export function buildOrganHolderModel(
     }
 
     // -----------------------------------------------------------------------
-    // 3. TWIN LUNGS & TRACHEA — Sculpted hollow teardrop lungs + ribbed Y-trachea
+    // 3. TWIN LUNGS & TRACHEA — #3: Sculpted anatomical hollow lungs resting
+    //    directly on desk with slanted diagonal mouths & ribbed Y-trachea
     // -----------------------------------------------------------------------
     case 'organ-lungs': {
       const pinkMat = bodyMat;
       const creamMat = accentMat;
 
-      // Slim low rounded cream connecting base (keeps clean desk silhouette from image)
-      const baseW = 78;
-      const baseD = 36;
-      bodyGroup.add(makeStadiumSlab(baseW, baseD, 8.5, creamMat, 1.0));
+      // Bespoke watertight hollow anatomical lung mesh with:
+      //  - flat resting bottom at y=0 (zero floating gap, zero big slab base)
+      //  - sweeping convex outer lateral curve & costophrenic flare
+      //  - nearly vertical medial edge with subtle cardiac notch on right viewer side (+1)
+      //  - slanted diagonal open top mouth (higher inner crest -> lower outer rim)
+      //  - sculpted oblique (& subtle horizontal on anatomical right) lobe fissures carved into mesh
+      //  - smooth rounded top lip & deep hollow bore down to flat floor y=6.5
+      const makeAnatomicalLungGeometry = (side: -1 | 1): THREE.BufferGeometry => {
+        const vSteps = 30;
+        const tSteps = 52;
+        const stride = tSteps + 1;
+        const positions: number[] = [];
+        const indices: number[] = [];
 
-      // Central ribbed cream TRACHEA with clean Y-bifurcation bronchi connecting into each lung!
-      const trachea = makeOpenVesselTube(
-        new THREE.Vector3(0, 34, -2),
-        new THREE.Vector3(0, 88, -2),
-        7.8,
-        5.0,
-        creamMat,
-        darkRecessMat,
-        0.55
-      );
-      trackChildMats(trachea);
-      bodyGroup.add(trachea);
+        const evalPoint = (v: number, theta: number, isInner: boolean): THREE.Vector3 => {
+          const cos = Math.cos(theta);
+          const sin = Math.sin(theta);
 
-      // Clean rounded horizontal tracheal cartilage rings
-      for (let i = 0; i < 8; i++) {
-        const ring = addShadowMesh(new THREE.TorusGeometry(8.1, 1.15, 8, 24), creamMat);
-        ring.rotation.x = Math.PI / 2;
-        ring.position.set(0, 44 + i * 5.6, -2);
-        bodyGroup.add(ring);
+          // medialT: 0 at outer flank, 1 at inner medial wall facing trachea
+          const medialT = (cos * -side + 1) * 0.5;
+
+          // Asymmetric inner medial edge (nearly straight vertical facing trachea;
+          // viewer's right lung side=+1 has the anatomical cardiac notch)
+          let xInnerAbs = 8.8 + Math.pow(1 - v, 2.0) * 2.4;
+          if (side === 1) {
+            const notch = Math.exp(-Math.pow((v - 0.24) / 0.22, 2)) * 3.8;
+            xInnerAbs += notch;
+          }
+
+          // Lush, plump convex outer wall matching #3:
+          // Softly rounded costophrenic foot (v=0..0.25), broad soft belly (v=0.25..0.65),
+          // tapering smoothly into a generous FULL top pen-cup mouth (|xOuter|≈28.5 at v=1!)
+          const footRound = Math.pow(Math.min(1, v / 0.12), 0.50);
+          const baseOuter =
+            38.2 +
+            Math.sin(Math.pow(v, 0.58) * Math.PI * 0.94) * 5.8 -
+            Math.pow(v, 1.35) * 9.8;
+          let xOuterAbs = baseOuter - (1 - footRound) * 3.6;
+          if (side === 1) {
+            xOuterAbs -= 1.0;
+          }
+
+          const cxAbs = (xInnerAbs + xOuterAbs) * 0.5;
+          const rxBase = Math.max(9.2, (xOuterAbs - xInnerAbs) * 0.5);
+
+          // Generous front/back fullness (Z) staying open enough at top for 2+ pens side by side
+          const zHalfBase =
+            16.8 +
+            Math.sin(Math.pow(v, 0.58) * Math.PI * 0.92) * 3.8 -
+            Math.pow(v, 1.30) * 4.6 -
+            (1 - footRound) * 2.6;
+
+          // Softly flatten medial face next to trachea while keeping outer curve silky convex
+          const medialFlatten = Math.pow(Math.max(0, cos * -side), 2.0) * 0.09;
+          const outerFull = Math.pow(Math.max(0, cos * side), 1.6) * (1 - v) * 0.07;
+
+          let rx = rxBase * (1 - medialFlatten + outerFull);
+          let rz = zHalfBase * (1 - medialFlatten * 0.25);
+
+          // Smooth S-curve diagonal top opening (soft rounded inner crest, zero sharp ear tip!)
+          const apexH = side === -1 ? 67.2 : 66.2;
+          const outerTopH = side === -1 ? 54.5 : 53.5;
+          const rimBlend = medialT * medialT * (3 - 2 * medialT);
+          const rimY = outerTopH + (apexH - outerTopH) * rimBlend;
+
+          // Gentle, silky-smooth anatomical oblique fissure contour (zero jagged ripples!)
+          let fissureIndent = 0;
+          if (!isInner) {
+            const diagTargetV = 0.44 - cos * side * 0.16 + sin * -0.10;
+            const diagMask =
+              Math.max(0, 0.2 + cos * side * 0.8) * Math.sin(v * Math.PI);
+            const diagDist = (v - diagTargetV) / 0.095;
+            fissureIndent += Math.exp(-diagDist * diagDist) * diagMask * 0.95;
+
+            if (side === -1) {
+              const horizMask =
+                Math.max(0, sin) * Math.max(0, 0.35 + cos * side * 0.65) * Math.sin(v * Math.PI);
+              const hDist = (v - 0.56) / 0.09;
+              fissureIndent += Math.exp(-hDist * hDist) * horizMask * 0.65;
+            }
+          }
+
+          if (isInner) {
+            const wt = 3.1 + (1 - v) * 0.55;
+            rx = Math.max(5.5, rx - wt);
+            rz = Math.max(5.5, rz - wt);
+          } else if (fissureIndent > 0) {
+            const scaleIndent = Math.max(0.86, 1 - fissureIndent / Math.max(10, Math.min(rx, rz)));
+            rx *= scaleIndent;
+            rz *= scaleIndent;
+          }
+
+          const x = side * cxAbs + cos * rx;
+          const zBias = 1.0 * Math.pow(1 - v, 1.2) - 0.8 * v;
+          const z = zBias + sin * rz;
+          const y = isInner ? 6.8 + v * (rimY - 6.8) : v * rimY;
+          return new THREE.Vector3(x, y, z);
+        };
+
+        // 1) Outer wall rings (0..vSteps)
+        for (let i = 0; i <= vSteps; i++) {
+          const v = i / vSteps;
+          for (let j = 0; j <= tSteps; j++) {
+            const th = (j / tSteps) * Math.PI * 2;
+            const p = evalPoint(v, th, false);
+            positions.push(p.x, p.y, p.z);
+          }
+        }
+
+        // 2) Smooth rounded top lip ring (vSteps + 1)
+        const lipRing = vSteps + 1;
+        for (let j = 0; j <= tSteps; j++) {
+          const th = (j / tSteps) * Math.PI * 2;
+          const pOut = evalPoint(1, th, false);
+          const pIn = evalPoint(1, th, true);
+          positions.push(
+            (pOut.x + pIn.x) * 0.5,
+            (pOut.y + pIn.y) * 0.5 + 1.5,
+            (pOut.z + pIn.z) * 0.5
+          );
+        }
+
+        // 3) Inner bore rings descending from v=1 down to floor v=0 (lipRing+1 .. lipRing+1+vSteps)
+        const innerStart = lipRing + 1;
+        for (let k = 0; k <= vSteps; k++) {
+          const v = 1 - k / vSteps;
+          for (let j = 0; j <= tSteps; j++) {
+            const th = (j / tSteps) * Math.PI * 2;
+            const p = evalPoint(v, th, true);
+            positions.push(p.x, p.y, p.z);
+          }
+        }
+
+        // Outward winding for theta increasing in XZ (+X -> +Z -> -X -> -Z):
+        // (p(i+1,j) - p(i,j)) x (p(i,j+1) - p(i,j)) points OUTWARD!
+        for (let i = 0; i < vSteps; i++) {
+          for (let j = 0; j < tSteps; j++) {
+            const a = i * stride + j;
+            const b = (i + 1) * stride + j;
+            const c = (i + 1) * stride + (j + 1);
+            const d = i * stride + (j + 1);
+            indices.push(a, b, d);
+            indices.push(b, c, d);
+          }
+        }
+
+        // Stitch rounded top lip (outer -> lip -> inner, normal +Y)
+        for (let j = 0; j < tSteps; j++) {
+          const o1 = vSteps * stride + j;
+          const o2 = vSteps * stride + j + 1;
+          const l1 = lipRing * stride + j;
+          const l2 = lipRing * stride + j + 1;
+          const i1 = innerStart * stride + j;
+          const i2 = innerStart * stride + j + 1;
+          indices.push(o1, l1, o2);
+          indices.push(l1, l2, o2);
+          indices.push(l1, i1, l2);
+          indices.push(i1, i2, l2);
+        }
+
+        // Stitch inner wall (k increasing goes downward, so same winding points INWARD into cavity!)
+        for (let k = 0; k < vSteps; k++) {
+          const rA = innerStart + k;
+          const rB = innerStart + k + 1;
+          for (let j = 0; j < tSteps; j++) {
+            const a = rA * stride + j;
+            const b = rB * stride + j;
+            const c = rB * stride + (j + 1);
+            const d = rA * stride + (j + 1);
+            indices.push(a, b, d);
+            indices.push(b, c, d);
+          }
+        }
+
+        // Solid flat bottom base cap (y = 0, outward normal -Y)
+        const baseCenter = positions.length / 3;
+        const p0 = evalPoint(0, 0, false);
+        const pPi = evalPoint(0, Math.PI, false);
+        positions.push((p0.x + pPi.x) * 0.5, 0, (p0.z + pPi.z) * 0.5);
+        for (let j = 0; j < tSteps; j++) {
+          indices.push(baseCenter, j + 1, j);
+        }
+
+        // Inner cavity floor cap (y = 6.8, outward normal +Y into cavity)
+        const floorRing = innerStart + vSteps;
+        const floorCenter = positions.length / 3;
+        const f0 = evalPoint(0, 0, true);
+        const fPi = evalPoint(0, Math.PI, true);
+        positions.push((f0.x + fPi.x) * 0.5, 6.8, (f0.z + fPi.z) * 0.5);
+        for (let j = 0; j < tSteps; j++) {
+          indices.push(floorCenter, floorRing * stride + j, floorRing * stride + j + 1);
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+      };
+
+      // Build single smooth ribbed HOLLOW TRACHEA vessel (pillowy cartilage rings + flared rounded rim!)
+      const trachPts: [number, number][] = [];
+      trachPts.push([0, 34.0]);
+      trachPts.push([6.2, 34.0]);
+      trachPts.push([7.8, 37.5]);
+      // 7 smooth rounded horizontal tracheal cartilage ribs (zero sharp flat washers!)
+      const ringSamples = 56;
+      for (let i = 0; i <= ringSamples; i++) {
+        const t = i / ringSamples;
+        const y = 41.0 + t * 43.0;
+        const wave = Math.sin(t * Math.PI * 14); // 7 pillowy rounded peaks
+        const r = 7.45 + Math.pow(Math.max(0, wave), 0.72) * 1.15;
+        trachPts.push([r, y]);
       }
+      // Smooth flared top collar lip wrapping cleanly into deep hollow inner bore
+      trachPts.push([8.2, 86.2]);
+      trachPts.push([9.2, 88.8]);
+      trachPts.push([9.1, 90.4]);
+      trachPts.push([7.9, 91.4]);
+      trachPts.push([6.4, 91.4]);
+      trachPts.push([5.4, 90.2]);
+      trachPts.push([5.2, 84.0]);
+      trachPts.push([5.1, 40.0]);
+      trachPts.push([0, 39.2]);
 
-      // Twin sculpted HOLLOW teardrop lung cups — completely OPEN deep top openings!
-      for (const side of [-1, 1]) {
-        // Y-bronchus branch smoothly entering the inner wall of each lung lobe
+      const tracheaGeo = makeLatheVessel(trachPts, 40);
+      const tracheaMesh = addShadowMesh(tracheaGeo, creamMat);
+      tracheaMesh.position.set(0, 0, -1.2);
+      bodyGroup.add(tracheaMesh);
+
+      // Soft recessed dark floor disc deep inside the trachea bore
+      const trachDark = addShadowMesh(new THREE.CylinderGeometry(4.9, 4.9, 1.4, 24), darkRecessMat);
+      trachDark.position.set(0, 41.0, -1.2);
+      bodyGroup.add(trachDark);
+
+      // Seamless rounded carina junction sphere where trachea splits into left & right bronchi
+      const carina = addShadowMesh(new THREE.SphereGeometry(7.2, 24, 18), creamMat);
+      carina.scale.set(1.06, 0.92, 0.94);
+      carina.position.set(0, 39.2, -1.0);
+      bodyGroup.add(carina);
+
+      // Twin sculpted anatomical lung cups + ribbed Y-bronchi tucked smoothly inside each medial wall
+      for (const side of [-1, 1] as const) {
+        // Ribbed cream primary bronchus smoothly curving from carina into the lung hilum
         const bronchusCurve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(side * 1.5, 42, -2),
-          new THREE.Vector3(side * 9, 34, -1.5),
-          new THREE.Vector3(side * 18, 29, 0),
+          new THREE.Vector3(side * 1.6, 39.5, -1.0),
+          new THREE.Vector3(side * 8.2, 34.8, -0.4),
+          new THREE.Vector3(side * 16.5, 31.2, 0.2),
         ]);
         bodyGroup.add(
           addShadowMesh(
-            makeVariableTubeGeometry(bronchusCurve, 16, 12, (t) => 5.6 - t * 0.6),
+            makeVariableTubeGeometry(
+              bronchusCurve,
+              24,
+              18,
+              (t) => 6.0 - t * 0.55 + Math.pow(Math.max(0, Math.sin(t * Math.PI * 5.0)), 0.8) * 0.68,
+              true,
+              true
+            ),
             creamMat
           )
         );
-        // Subtle bronchial ring ridges
-        for (let r = 0; r < 2; r++) {
-          const bp = bronchusCurve.getPointAt(0.32 + r * 0.3);
-          const bt = bronchusCurve.getTangentAt(0.32 + r * 0.3);
-          const bRing = addShadowMesh(new THREE.TorusGeometry(5.8, 0.95, 8, 18), creamMat);
-          orientAlong(bRing, bp, bt);
-          bRing.rotateX(Math.PI / 2);
-          bodyGroup.add(bRing);
-        }
 
-        // True hollow organic teardrop lung built with LatheGeometry — wider at bottom, slanted open top!
-        // Note: NO solid sphere inside anywhere, so the ENTIRE cavity is open for pens!
-        const lungGeo = makeLatheVessel(
-          [
-            [0, 6],
-            [15.5, 6],
-            [20.5, 11],
-            [21.8, 22],
-            [20.2, 38],
-            [16.8, 56],
-            [14.0, 66],
-            [12.2, 67.5],
-            [10.2, 65.5],
-            [12.2, 50],
-            [14.2, 24],
-            [12.5, 11],
-            [0, 10],
-          ],
-          36
-        );
-        lungGeo.scale(1.06, 1.0, 0.86);
-        const lung = addShadowMesh(lungGeo, pinkMat);
-        lung.position.set(side * 27, 0, 0);
-        // Slight outward lean on the outer flank just like natural anatomical lungs
-        lung.rotation.z = side * -0.09;
-        bodyGroup.add(lung);
+        // Watertight sculpted dusty-pink lung lobe resting solidly at y=0
+        bodyGroup.add(addShadowMesh(makeAnatomicalLungGeometry(side), pinkMat));
 
-        // Dark deep interior bottom disc matching the open cavity floor
-        const wellDark = addShadowMesh(new THREE.CylinderGeometry(12.2, 12.2, 1.8, 24), darkRecessMat);
-        wellDark.scale.set(1.04, 1, 0.84);
-        wellDark.position.set(side * 26.2, 11.2, 0);
+        // Clean inner bore bottom shadow disc strictly inside cavity (zero bleed-through!)
+        const wellDark = addShadowMesh(new THREE.CylinderGeometry(6.8, 6.8, 1.0, 24), darkRecessMat);
+        wellDark.position.set(side * 24.5, 7.3, 0.5);
         bodyGroup.add(wellDark);
 
-        // Subtle anatomical interlobar fissure notch wrapping the outer flank
-        const fissureCurve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(side * 15, 38, 12),
-          new THREE.Vector3(side * 34, 30, 16.2),
-          new THREE.Vector3(side * 46, 22, 6),
-          new THREE.Vector3(side * 43, 18, -10),
-        ]);
-        bodyGroup.add(
-          addShadowMesh(
-            makeVariableTubeGeometry(fissureCurve, 20, 8, () => 0.85),
-            darkRecessMat
-          )
-        );
-
-        // Two pens seated right inside the wide open top lung cavity
-        const p1 = makePenProp(side < 0 ? '#94A3B8' : '#1E293B', '#E2E8F0', 84, 3.8);
-        p1.position.set(side * 29.5, 16, -2);
-        p1.rotation.set(-0.06, 0, side * -0.14);
-        const p2 = makePenProp(side < 0 ? '#1E293B' : '#CBD5E1', '#CBD5E1', 78, 3.7, true);
-        p2.position.set(side * 23, 16, 2);
-        p2.rotation.set(0.05, 0, side * 0.06);
+        // Two realistic pens emerging smoothly from each slanted diagonal lung mouth (#3 styling)
+        const p1 = makePenProp(side < 0 ? '#94A3B8' : '#1E293B', '#E2E8F0', 84, 3.6);
+        p1.position.set(side * 26.5, 13, -1.5);
+        p1.rotation.set(-0.07, 0, side * -0.18);
+        const p2 = makePenProp(side < 0 ? '#1E293B' : '#CBD5E1', '#CBD5E1', 79, 3.5, true);
+        p2.position.set(side * 20.5, 13, 2.0);
+        p2.rotation.set(0.05, 0, side * -0.04);
         propsGroup.add(p1, p2);
       }
 
-      addStadiumFrontName(
-        displayName,
-        baseW,
-        baseD,
-        4.4,
-        tDepth,
-        tScale,
-        config.labelStyle,
-        pinkMat,
-        darkRecessMat,
-        textMat,
-        bodyGroup,
-        textGroup
-      );
+      // Optional personalized nameplate: ONLY adds a sleek low bridge bar when text is entered,
+      // keeping blank/generic mode 100% pure #3 Twin Lungs silhouette!
+      if (displayName.length > 0) {
+        const bridge = makeStadiumSlab(38, 14, 9.0, creamMat, 0.9);
+        bridge.position.set(0, 0, 1.5);
+        bodyGroup.add(bridge);
+        makeNameplate(
+          {
+            text: displayName,
+            maxWidth: 28 * tScale,
+            maxHeight: 5.0 * tScale,
+            depth: tDepth + 0.55,
+            labelStyle: config.labelStyle,
+            textMat,
+            frameMat: pinkMat,
+            backingMat: darkRecessMat,
+            x: 0,
+            y: 4.5,
+            z: 8.6,
+          },
+          bodyGroup,
+          textGroup
+        );
+      }
       break;
     }
 

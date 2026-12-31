@@ -14,6 +14,7 @@ import {
 import { buildPdfHolderModel } from './modelsPdf';
 import { buildMedicalHolderModel } from './modelsMedical';
 import { buildKidsHolderModel } from './modelsKids';
+import { buildGirlsHolderModel } from './modelsGirls';
 import { buildOrganHolderModel } from './modelsOrgans';
 
 export interface BuiltHolderResult {
@@ -31,7 +32,7 @@ export interface BuiltHolderResult {
 
 /**
  * Builds the requested 3D pen holder profile with real millimeter geometry.
- * Supports 9 original + 17 PDF computing + 15 medical + 16 kids/STEM/art + 10 organs models (67 total).
+ * Supports 9 original + 17 PDF computing + 15 medical + 26 kids/girls/STEM/art + 10 organs models (77 total).
  */
 export function buildPenHolderModel(
   config: PenHolderConfig,
@@ -85,6 +86,7 @@ export function buildPenHolderModel(
     buildPdfHolderModel(config, matsObj, displayName, bodyGroup, textGroup, propsGroup) ||
     buildMedicalHolderModel(config, matsObj, displayName, bodyGroup, textGroup, propsGroup) ||
     buildKidsHolderModel(config, matsObj, displayName, bodyGroup, textGroup, propsGroup) ||
+    buildGirlsHolderModel(config, matsObj, displayName, bodyGroup, textGroup, propsGroup) ||
     buildOrganHolderModel(config, matsObj, displayName, bodyGroup, textGroup, propsGroup);
 
   // =========================================================================
@@ -732,7 +734,7 @@ export function buildPenHolderModel(
         textMat,
         frameMat: accentMat,
         backingMat: darkRecessMat,
-        x: W / 2 + 1.0,
+        x: W / 2 - 0.2,
         y: 12.0,
         z: 0,
         rotY: Math.PI / 2,

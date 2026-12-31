@@ -248,18 +248,18 @@ export function makeNameplate(
   if (opts.labelStyle === 'framed') {
     const fw = opts.maxWidth + 8;
     const fh = opts.maxHeight + 6;
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 1.4), opts.backingMat);
-    plate.position.z = 0.7;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 3.0), opts.backingMat);
+    plate.position.z = -0.1;
     plate.castShadow = true;
     plate.receiveShadow = true;
     anchor.add(plate);
 
     const bt = 1.6;
     const bd = Math.max(2.2, opts.depth * 0.9);
-    anchor.add(makeSolidBox(fw, bt, bd, opts.frameMat, 0, fh / 2 - bt / 2, bd / 2));
-    anchor.add(makeSolidBox(fw, bt, bd, opts.frameMat, 0, -fh / 2 + bt / 2, bd / 2));
-    anchor.add(makeSolidBox(bt, fh - bt * 2, bd, opts.frameMat, -fw / 2 + bt / 2, 0, bd / 2));
-    anchor.add(makeSolidBox(bt, fh - bt * 2, bd, opts.frameMat, fw / 2 - bt / 2, 0, bd / 2));
+    anchor.add(makeSolidBox(fw, bt, bd + 1.4, opts.frameMat, 0, fh / 2 - bt / 2, (bd - 1.4) / 2));
+    anchor.add(makeSolidBox(fw, bt, bd + 1.4, opts.frameMat, 0, -fh / 2 + bt / 2, (bd - 1.4) / 2));
+    anchor.add(makeSolidBox(bt, fh - bt * 2, bd + 1.4, opts.frameMat, -fw / 2 + bt / 2, 0, (bd - 1.4) / 2));
+    anchor.add(makeSolidBox(bt, fh - bt * 2, bd + 1.4, opts.frameMat, fw / 2 - bt / 2, 0, (bd - 1.4) / 2));
   }
 
   bodyGroup.add(anchor);
@@ -269,15 +269,16 @@ export function makeNameplate(
   if (opts.rotY) textHolder.rotation.y = opts.rotY;
   if (opts.rotX) textHolder.rotation.x = opts.rotX;
 
+  const isFramed = opts.labelStyle === 'framed';
   const textMeshGroup = buildExtrudedTextGroup({
     text: opts.text,
     maxWidth: opts.maxWidth,
     maxHeight: opts.maxHeight,
-    depth: opts.depth,
+    depth: isFramed ? opts.depth : opts.depth + 0.9,
     material: opts.textMat,
     bevel: true,
   });
-  textMeshGroup.position.z = opts.labelStyle === 'framed' ? 1.1 : -0.35;
+  textMeshGroup.position.z = isFramed ? 1.0 : -1.25;
   textHolder.add(textMeshGroup);
   textGroup.add(textHolder);
 }

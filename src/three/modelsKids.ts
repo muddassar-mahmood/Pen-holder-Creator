@@ -318,16 +318,16 @@ export function buildKidsHolderModel(
       makeNameplate(
         {
           text: displayName,
-          maxWidth: 42 * tScale,
+          maxWidth: 34 * tScale,
           maxHeight: 5.8 * tScale,
-          depth: tDepth + 0.5,
+          depth: tDepth + 0.6,
           labelStyle: config.labelStyle,
           textMat,
           frameMat: visorMat,
           backingMat: darkRecessMat,
           x: 0,
           y: 4.8,
-          z: 30.8,
+          z: 27.2,
         },
         bodyGroup,
         textGroup
@@ -977,14 +977,15 @@ export function buildKidsHolderModel(
       moss.position.set(-22, 11, 20);
       bodyGroup.add(moss);
 
-      // Flush curved name seated into flared stump bottom rim (baseR=36 -> r=35.0)
+      // Flush curved name seated into flared stump bottom rim (r=36 at y=0 -> 28.5 at y=20)
       const curvedText = buildCurvedTextGroup({
         text: displayName,
-        radius: baseR - 1.1,
+        radius: 33.4,
         maxArcAngle: 1.48,
         maxHeight: 6.4 * tScale,
-        depth: tDepth + 0.8,
+        depth: tDepth + 1.0,
         material: textMat,
+        tiltX: -0.36,
       });
       curvedText.position.y = 5.4;
       textGroup.add(curvedText);
@@ -1354,16 +1355,16 @@ export function buildKidsHolderModel(
       makeNameplate(
         {
           text: displayName,
-          maxWidth: 44 * tScale,
+          maxWidth: 36 * tScale,
           maxHeight: 6.2 * tScale,
-          depth: tDepth + 0.5,
+          depth: tDepth + 0.6,
           labelStyle: config.labelStyle,
           textMat,
           frameMat: bucketMat,
           backingMat: darkRecessMat,
           x: 0,
           y: 5.4,
-          z: 34.4,
+          z: 31.6,
         },
         bodyGroup,
         textGroup

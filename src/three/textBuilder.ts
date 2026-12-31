@@ -560,6 +560,8 @@ export interface CurvedTextOptions {
   maxHeight: number;
   depth: number;
   material: THREE.Material;
+  /** Optional radial pitch in radians (+ tilts top outward for widening walls; - tilts top inward for tapering walls). */
+  tiltX?: number;
 }
 
 /**
@@ -582,6 +584,8 @@ export function buildCurvedTextGroup(opts: CurvedTextOptions): THREE.Group {
   const maxArcLength = opts.radius * opts.maxArcAngle;
   const scale = Math.min(maxArcLength / totalWidth, opts.maxHeight / H);
   const actualArc = (totalWidth * scale) / opts.radius;
+  const rearEmbed = 1.25; // anchor letters firmly into curved/fluted walls while keeping front relief unchanged
+  const extrudeDepth = opts.depth + (rearEmbed - 0.4);
 
   let cursorX = 0;
   for (let i = 0; i < clean.length; i++) {
@@ -595,19 +599,20 @@ export function buildCurvedTextGroup(opts: CurvedTextOptions): THREE.Group {
       const holder = new THREE.Group();
       shapes.forEach((shape) => {
         const geo = new THREE.ExtrudeGeometry(shape, {
-          depth: opts.depth / scale,
+          depth: extrudeDepth / scale,
           bevelEnabled: true,
-          bevelThickness: Math.min(0.14, (opts.depth / scale) * 0.2),
+          bevelThickness: Math.min(0.14, (extrudeDepth / scale) * 0.2),
           bevelSize: Math.min(0.1, 0.22 / scale),
           bevelSegments: 2,
         });
-        geo.translate(-def.width / 2, -H / 2, -0.4 / scale);
+        geo.translate(-def.width / 2, -H / 2, -rearEmbed / scale);
         geo.scale(scale, scale, scale);
 
         const mesh = new THREE.Mesh(geo, opts.material);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         mesh.position.z = opts.radius;
+        if (opts.tiltX) mesh.rotation.x = opts.tiltX;
         holder.add(mesh);
       });
       holder.rotation.y = angle;

@@ -718,7 +718,7 @@ export function buildMedicalHolderModel(
 
       const curvedText = buildCurvedTextGroup({
         text: displayName,
-        radius: baseR + 1.0,
+        radius: baseR - 0.1,
         maxArcAngle: 1.57,
         maxHeight: 6.2 * tScale,
         depth: tDepth,
@@ -1467,7 +1467,7 @@ export function buildMedicalHolderModel(
 
       const curvedText = buildCurvedTextGroup({
         text: displayName,
-        radius: baseR + 1.0,
+        radius: baseR - 0.1,
         maxArcAngle: 1.57,
         maxHeight: 6.2 * tScale,
         depth: tDepth,
@@ -1735,7 +1735,7 @@ export function buildMedicalHolderModel(
 
       const curvedText = buildCurvedTextGroup({
         text: displayName,
-        radius: baseR + 1.0,
+        radius: baseR - 0.1,
         maxArcAngle: 1.57,
         maxHeight: 6.4 * tScale,
         depth: tDepth,
@@ -1818,8 +1818,8 @@ export function buildMedicalHolderModel(
       makeNameplate(
         {
           text: displayName,
-          maxWidth: 34 * tScale,
-          maxHeight: 6.4 * tScale,
+          maxWidth: 20 * tScale,
+          maxHeight: 6.2 * tScale,
           depth: tDepth,
           labelStyle: config.labelStyle,
           textMat,
@@ -1827,7 +1827,7 @@ export function buildMedicalHolderModel(
           backingMat: darkRecessMat,
           x: 0,
           y: 10.5,
-          z: dz + hexR - 2.2,
+          z: dz + hexR * Math.sqrt(3) / 2 + 0.05,
         },
         bodyGroup,
         textGroup
